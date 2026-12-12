@@ -322,7 +322,7 @@ def _customs(
             raise KarrioConversionError(f"{cpath}.value_currency is required")
         value = _decimal(raw.get("value_amount"), f"{cpath}.value_amount")
         unit_value = value if commodity_values == "unit" else value / quantity
-        if unit_value * quantity != value:
+        if commodity_values == "line_total" and unit_value * quantity != value:
             # A rounded unit value would change the declared total: refuse rather than guess.
             raise KarrioConversionError(
                 f"{cpath}.value_amount: the line total does not divide exactly by the quantity"
