@@ -19,6 +19,8 @@ The project is pre-alpha: public APIs may change between releases.
 - Errors that escaped as raw exceptions are now typed: a `Retry-After` header made of a non-ASCII digit
   (`ValueError`) and a Ship24 webhook carrying identifiers the models reject (Pydantic `ValidationError`,
   now `ProviderProtocolError(code="invalid_webhook_data")`).
+- The `fake` backend now rejects buying a shipment that is already purchased (`already_purchased`), like
+  real providers. It used to accept a second purchase through another quote and overwrite the first one.
 
 ## 0.1.0a1 (2026-12-11)
 

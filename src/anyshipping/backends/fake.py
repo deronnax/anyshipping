@@ -304,6 +304,15 @@ class FakeShippingBackend(ShippingBackend):
             return self._result(previous, p)  # replay: no new charge
 
         self.calls[Operation.PURCHASE] += 1
+        existing = self._purchases.get(shipment_id)
+        if existing is not None and existing.status is not PurchaseStatus.FAILED:
+            # Like real providers: a shipment is bought at most once, whatever the quote.
+            raise ProviderRejectedRequest(
+                "this shipment has already been purchased",
+                provider=self.name,
+                operation=Operation.PURCHASE,
+                code="already_purchased",
+            )
         s = self.fake_settings
         self._intents[idempotency_key] = shipment_id
         if s.scenario is FakeScenario.AMBIGUOUS:

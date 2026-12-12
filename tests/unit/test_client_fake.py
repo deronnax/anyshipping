@@ -75,6 +75,12 @@ async def test_idempotent_replay_does_not_charge_twice() -> None:
     with pytest.raises(InvalidRequest) as info:
         c.purchase(req, quotes[1], idempotency_key="intent-0001")
     assert info.value.code == "idempotency_key_reused"
+    # A new intent cannot buy the same shipment again, even through its other quote.
+    with pytest.raises(ProviderRejectedRequest) as rejected:
+        c.purchase(req, quotes[1], idempotency_key="intent-0002")
+    assert rejected.value.code == "already_purchased"
+    assert c.backend.external_charges == 1  # type: ignore[attr-defined]
+    assert c.get_purchase(first.ref).service == first.service
 
 
 @MODES
