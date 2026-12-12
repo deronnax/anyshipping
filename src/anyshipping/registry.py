@@ -5,11 +5,13 @@ are declared as entry points by the ``anyshipping`` distribution itself; their n
 and may only be provided by that distribution. Duplicate names are rejected. Nothing is ever
 imported from a dotted path supplied by configuration or user input.
 
-Installed plugins execute Python code: treat them as trusted dependencies.
+Installed plugins execute Python code: treat them as trusted dependencies. Installed entry points
+are read once per process (restart the process after installing a plugin).
 """
 
 from __future__ import annotations
 
+import functools
 from collections.abc import Collection, Iterable, Mapping
 from importlib.metadata import EntryPoint, entry_points
 from typing import Literal
@@ -40,6 +42,13 @@ def _dist_name(ep: EntryPoint) -> str | None:
         return None
     name = dist.metadata["Name"] if dist.metadata else None
     return name.lower().replace("_", "-") if isinstance(name, str) else None
+
+
+@functools.cache
+def _installed(group: str) -> tuple[tuple[EntryPoint, str | None], ...]:
+    # Scanning installed distributions and reading their metadata costs milliseconds, and Django
+    # builds a client (hence a registry) per request: do it once per process.
+    return tuple((ep, _dist_name(ep)) for ep in entry_points(group=group))
 
 
 class Registry:
@@ -73,17 +82,17 @@ class Registry:
             found: dict[str, EntryPoint] = {}
             if self._discover:
                 eps = (
-                    self._injected_eps
+                    [(ep, _dist_name(ep)) for ep in self._injected_eps]
                     if self._injected_eps is not None
-                    else list(entry_points(group=self.group))
+                    else _installed(self.group)
                 )
-                for ep in eps:
+                for ep, dist_name in eps:
                     if ep.name in found:
                         raise ConfigurationError(
                             f"duplicate {self.kind} backend name '{ep.name}'",
                             code="duplicate_backend",
                         )
-                    if ep.name in self._builtins and _dist_name(ep) != _DISTRIBUTION:
+                    if ep.name in self._builtins and dist_name != _DISTRIBUTION:
                         raise ConfigurationError(
                             f"backend name '{ep.name}' is reserved for a built-in backend",
                             code="reserved_backend_name",

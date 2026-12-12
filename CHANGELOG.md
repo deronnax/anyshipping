@@ -24,6 +24,11 @@ The project is pre-alpha: public APIs may change between releases.
 - `ShipmentRequest.metadata` and `RateQuote.upstream_context` are now read-only like the rest of these
   frozen models, which also makes requests and quotes hashable.
 
+### Changed
+
+- Installed backend entry points are read once per process instead of on every client construction
+  (Django builds a client per request). Restart the process after installing a plugin.
+
 ## 0.1.0a1 (2026-12-11)
 
 First public alpha release.
