@@ -53,8 +53,9 @@ request = request_from_karrio(
     karrio_shipment_request_dict,
     commodity_values="unit",          # REQUIRED when customs are present: were Karrio
                                       # value_amount/weight per unit or per line?
-                                      # ("line_total" refuses a total that does not
-                                      # divide exactly by the quantity)
+                                      # ("line_total" refuses a value that does not
+                                      # divide exactly by the quantity, or a weight
+                                      # that does not divide into whole grams)
     ignore={"request.label_type"},    # explicitly accept dropping these fields
 )
 with ShippingClient.from_dsn(dsn, options={"api_key": api_key}) as client:

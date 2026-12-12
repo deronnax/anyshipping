@@ -141,9 +141,14 @@ def test_customs_requires_declared_value_semantics() -> None:
         {**CUSTOMS, "content_type": "RETURN_MERCHANDISE"}, commodity_values="unit"
     )
     assert returned.contents is CustomsContents.RETURNED_GOODS
-    thirds = {**CUSTOMS["commodities"][0], "quantity": 3, "value_amount": 10.0}
-    with pytest.raises(KarrioConversionError, match="divide exactly"):
-        customs_from_karrio({**CUSTOMS, "commodities": [thirds]}, commodity_values="line_total")
+    line = CUSTOMS["commodities"][0]
+    for quantity, value in ((3, 10.0), (6, 1)):
+        split = {**line, "quantity": quantity, "value_amount": value, "weight": 0.6}
+        with pytest.raises(KarrioConversionError, match="divide exactly"):
+            customs_from_karrio({**CUSTOMS, "commodities": [split]}, commodity_values="line_total")
+    tiny = {**line, "quantity": 300, "value_amount": 300, "weight": 0.1}  # 1/3 g per unit
+    with pytest.raises(KarrioConversionError, match="whole grams"):
+        customs_from_karrio({**CUSTOMS, "commodities": [tiny]}, commodity_values="line_total")
 
 
 @pytest.mark.parametrize(

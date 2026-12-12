@@ -25,6 +25,9 @@ The project is pre-alpha: public APIs may change between releases.
 - EasyPost: a rate carrying landed cost (duties and taxes, with a guarantee activated at purchase) is
   skipped with a `landed_cost_unsupported` diagnostic. Its total left out duties and taxes the library cannot
   represent, so it could have been approved for less than its cost.
+- Karrio conversion with `commodity_values="line_total"`: the value split is checked with exact arithmetic
+  (1 / 6 was accepted), and a line weight that does not divide into whole grams per unit is refused instead
+  of being rounded up per unit (300 items weighing 100 g in total became 300 g).
 
 ## 0.1.0a2 (2026-12-12)
 
