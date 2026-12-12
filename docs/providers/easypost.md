@@ -98,6 +98,11 @@ the shipment. Refunds behave the same way with `OperationOutcomeUnknown`. Call `
     with 403 `APIKEY.INACTIVE` (observed);
   - other 402/403 → `ProviderPermissionError`; 429 → `ProviderRateLimited`; other 4xx →
     `ProviderRejectedRequest`;
+  - except the documented codes saying a purchase is under way, already done or lost on the carrier side
+    (`SHIPMENT.PURCHASE.IN_PROGRESS`, `SHIPMENT.POSTAGE.EXISTS`, `SHIPMENT.POSTAGE.NO_RESPONSE`,
+    `SHIPMENT.POSTAGE.TIMED_OUT`), and `REFUND.NO_RESPONSE` for refunds: whatever the status, these raise
+    `PurchaseOutcomeUnknown` / `OperationOutcomeUnknown` with the shipment as `reconciliation_ref`, never a
+    rejection (source: <https://docs.easypost.com/guides/errors-guide>);
   - 5xx/408 → `ProviderUnavailable` on reads, `OperationOutcomeUnknown` on mutations;
   - an `error` object inside a 2xx response is treated as a rejection;
   - the request id is read from `x-ep-request-uuid`, which every sandbox response carried.

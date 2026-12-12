@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import base64
 import time
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from typing import ClassVar
 
 from pydantic import SecretStr
@@ -82,6 +82,16 @@ from anyshipping.transport import (
 
 __all__ = ["EasyPostBackend", "EasyPostSettings"]
 
+_Unknown = Callable[[str, str | None], OperationOutcomeUnknown]
+
+
+def _settle(error: ProviderError, unsettled: frozenset[str], unknown: _Unknown) -> ProviderError:
+    """``error`` itself, unless its code says the operation may be under way or already done."""
+    if error.code is not None and error.code in unsettled:
+        return unknown(error.code, error.request_id)
+    return error
+
+
 _PROVIDER = "easypost"
 _MODE = {Environment.TEST: "test", Environment.LIVE: "production"}
 _CONTENTS = {
@@ -98,6 +108,17 @@ _REFUND = {
     "refunded": RefundStatus.APPROVED,
     "rejected": RefundStatus.REJECTED,
 }
+# Documented error codes saying the operation is under way, already done, or lost by the carrier:
+# they do not establish a failure, so they are unknown outcomes to reconcile.
+_PURCHASE_UNSETTLED = frozenset(
+    {
+        "SHIPMENT.PURCHASE.IN_PROGRESS",
+        "SHIPMENT.POSTAGE.EXISTS",
+        "SHIPMENT.POSTAGE.NO_RESPONSE",
+        "SHIPMENT.POSTAGE.TIMED_OUT",
+    }
+)
+_REFUND_UNSETTLED = frozenset({"REFUND.NO_RESPONSE"})
 _LABEL_URLS = (
     ("label_url", None),
     ("label_pdf_url", "application/pdf"),
@@ -564,7 +585,7 @@ class EasyPostBackend(HttpShippingBackend):
         except OperationOutcomeUnknown as exc:
             raise unknown(exc.code, exc.request_id) from None
         if not 200 <= resp.status < 300:
-            raise self._error(resp, Operation.PURCHASE)
+            raise _settle(self._error(resp, Operation.PURCHASE), _PURCHASE_UNSETTLED, unknown)
         try:
             shipment = self._ok(resp, Operation.PURCHASE)
             return self._purchase_result(shipment, ref, expected_rate_id=rate_id)
@@ -572,6 +593,8 @@ class EasyPostBackend(HttpShippingBackend):
             # EasyPost accepted the purchase but its answer cannot be processed: a label may
             # have been bought, so this is an unknown outcome, never a failure.
             raise unknown(unprocessable_code(exc), resp.request_id) from None
+        except ProviderError as exc:  # an error object inside a success envelope
+            raise _settle(exc, _PURCHASE_UNSETTLED, unknown) from None
 
     def get_purchase_flow(self, ref: ProviderRef) -> Flow[PurchaseResult]:
         if ref.resource != "shipment":
@@ -621,7 +644,7 @@ class EasyPostBackend(HttpShippingBackend):
         except OperationOutcomeUnknown as exc:
             raise unknown(exc.code, exc.request_id) from None
         if not 200 <= resp.status < 300:
-            raise self._error(resp, Operation.REFUND)
+            raise _settle(self._error(resp, Operation.REFUND), _REFUND_UNSETTLED, unknown)
         try:
             shipment = self._ok(resp, Operation.REFUND)
             raw = opt_str(shipment.get("refund_status"))
@@ -632,3 +655,5 @@ class EasyPostBackend(HttpShippingBackend):
             )
         except (ProviderProtocolError, ValueError) as exc:
             raise unknown(unprocessable_code(exc), resp.request_id) from None
+        except ProviderError as exc:  # an error object inside a success envelope
+            raise _settle(exc, _REFUND_UNSETTLED, unknown) from None

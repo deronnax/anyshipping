@@ -5,6 +5,13 @@ The project is pre-alpha: public APIs may change between releases.
 
 ## Unreleased
 
+### Fixed
+
+- EasyPost: the documented error codes saying a purchase is under way, already done or lost by the carrier
+  (`SHIPMENT.PURCHASE.IN_PROGRESS`, `SHIPMENT.POSTAGE.EXISTS`, `SHIPMENT.POSTAGE.NO_RESPONSE`,
+  `SHIPMENT.POSTAGE.TIMED_OUT`) raise `PurchaseOutcomeUnknown` with the shipment reference instead of a
+  definitive rejection. `REFUND.NO_RESPONSE` does the same for refunds.
+
 ## 0.1.0a2 (2026-12-12)
 
 Fixes from a full code audit. The first one matters for anyone purchasing labels.

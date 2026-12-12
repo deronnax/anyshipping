@@ -387,6 +387,33 @@ async def test_purchase_rejection_is_definitive(mode: str) -> None:
         await call(c, mode, "purchase", req, c.quote(req).quotes[0], idempotency_key="intent-0001")
 
 
+@pytest.mark.parametrize(
+    "code",
+    [
+        "SHIPMENT.PURCHASE.IN_PROGRESS",
+        "SHIPMENT.POSTAGE.EXISTS",
+        "SHIPMENT.POSTAGE.NO_RESPONSE",
+        "SHIPMENT.POSTAGE.TIMED_OUT",
+    ],
+)
+def test_unsettled_purchase_error_is_unknown_outcome(code: str) -> None:
+    r = easypost_router()
+    error = {"error": {"code": code, "message": "synthetic", "errors": []}}
+    r.routes[1] = Route(
+        "POST",
+        r"/v2/shipments/[^/]+/buy",
+        Operation.PURCHASE,
+        lambda req: httpx.Response(422, json=error),
+    )
+    c = client(r)
+    req = international_request()
+    with pytest.raises(PurchaseOutcomeUnknown) as info:
+        c.purchase(req, c.quote(req).quotes[0], idempotency_key="intent-0001")
+    assert info.value.code == code
+    assert info.value.reconciliation_ref is not None
+    assert info.value.reconciliation_ref.external_id == "shp_synthetic_1"
+
+
 @MODES
 async def test_get_purchase_without_label_is_unknown(mode: str) -> None:
     r = Router(
@@ -471,6 +498,15 @@ async def test_refund(mode: str) -> None:
     with pytest.raises(OperationOutcomeUnknown) as info:
         await call(client(r), mode, "refund", ref, idempotency_key="refund-0001")
     assert info.value.reconciliation_ref == ref
+    no_response = {"error": {"code": "REFUND.NO_RESPONSE", "message": "synthetic", "errors": []}}
+    r.routes[2] = Route(
+        "POST",
+        r"/v2/shipments/[^/]+/refund",
+        Operation.REFUND,
+        lambda req: httpx.Response(422, json=no_response),
+    )
+    with pytest.raises(OperationOutcomeUnknown):
+        await call(client(r), mode, "refund", ref, idempotency_key="refund-0001")
     with pytest.raises(InvalidRequest):
         await call(
             client(r),
