@@ -199,7 +199,7 @@ class Ship24Backend(HttpTrackingBackend):
             resp.status in (400,) and code in ("auth_missing_header", "auth_invalid_header")
         ) or resp.status == 401:
             cls = ProviderAuthenticationError
-        elif resp.status in (403, 422):
+        elif resp.status == 403:  # documented: quota_limit_reached
             cls = ProviderPermissionError
         elif resp.status == 429:
             cls = ProviderRateLimited

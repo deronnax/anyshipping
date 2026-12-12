@@ -16,6 +16,7 @@ from anyshipping import (  # noqa: E402
     ProviderAuthenticationError,
     ProviderPermissionError,
     ProviderRateLimited,
+    ProviderRejectedRequest,
     ShipmentStatus,
     TrackingClient,
     TrackingRef,
@@ -135,6 +136,9 @@ async def test_errors(mode: str) -> None:
         ]
     )
     with pytest.raises(ProviderPermissionError):
+        await call(client(r), mode, "get_status", BY_ID)
+    r = Router([Route("GET", r".*", Operation.TRACK, fx("ship24", "error_401", status=422))])
+    with pytest.raises(ProviderRejectedRequest):  # undocumented status: no permission claim
         await call(client(r), mode, "get_status", BY_ID)
     r = Router([Route("GET", r".*", Operation.TRACK, [fx("ship24", "error_429")] * 2)])
     c = client(r, max_read_attempts=2)

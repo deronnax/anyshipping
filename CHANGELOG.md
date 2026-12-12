@@ -28,6 +28,8 @@ The project is pre-alpha: public APIs may change between releases.
 
 - Installed backend entry points are read once per process instead of on every client construction
   (Django builds a client per request). Restart the process after installing a plugin.
+- Ship24: HTTP 422 now raises `ProviderRejectedRequest` instead of `ProviderPermissionError`; only 403
+  (documented as `quota_limit_reached`) is a permission error.
 
 ## 0.1.0a1 (2026-12-11)
 

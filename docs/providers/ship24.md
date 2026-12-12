@@ -57,6 +57,8 @@ only.**
 - Zero trackings returns a snapshot with `UNKNOWN` and warning `no_tracker`. Several trackings for one tracking
   number raise `InvalidRequest(code="ambiguous_tracking_reference")`: use the tracker id. A search
   resolves `TrackingRef.tracker_id` when unique.
+- Errors: 401 (or 400 `auth_*`) → `ProviderAuthenticationError`; 403 → `ProviderPermissionError`; 429 →
+  `ProviderRateLimited`; other 4xx → `ProviderRejectedRequest`.
 - Reads are retried, bounded and honour `Retry-After`. The last 429 raises `ProviderRateLimited` with
   `retry_after`.
 
