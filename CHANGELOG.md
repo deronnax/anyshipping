@@ -5,6 +5,10 @@ The project is pre-alpha: public APIs may change between releases.
 
 ## Unreleased
 
+## 0.1.0a2 (2026-12-12)
+
+Fixes from a full code audit. The first one matters for anyone purchasing labels.
+
 ### Fixed
 
 - A purchase or refund whose answer arrives but cannot be read or mapped (malformed or oversized body,
@@ -30,6 +34,7 @@ The project is pre-alpha: public APIs may change between releases.
   (Django builds a client per request). Restart the process after installing a plugin.
 - Ship24: HTTP 422 now raises `ProviderRejectedRequest` instead of `ProviderPermissionError`; only 403
   (documented as `quota_limit_reached`) is a permission error.
+- The `User-Agent` header now carries the package version (`anyshipping/0.1.0a2`).
 
 ## 0.1.0a1 (2026-12-11)
 
