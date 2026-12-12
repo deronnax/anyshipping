@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 import pytest
 
 from tests.conftest import require_optional
@@ -160,29 +162,28 @@ def test_tasks_module_requires_django_6() -> None:  # pragma: no cover - Django 
 
 
 def test_readme_webhook_view_with_django_request_headers() -> None:
-    """The README's Ship24 view: Django's case-insensitive ``request.headers`` works as is."""
+    """The README's Ship24 view, run as documented (decorators included)."""
     require_optional("httpx")
     import json
+    import re
+    from pathlib import Path
 
-    from django.http import HttpRequest, HttpResponse
     from django.test import RequestFactory
 
-    from anyshipping import ProviderProtocolError, ShipmentStatus, WebhookAuthenticationError
+    from anyshipping import ShipmentStatus
     from tests.support.http_mock import load_fixture
 
     secret = "ship24-synthetic-webhook-secret"
     stored: list[object] = []
-
-    def ship24_webhook(request: HttpRequest) -> HttpResponse:
-        with get_tracking_client("default") as client:
-            try:
-                updates = client.receive_webhook(request.headers, request.body)
-            except WebhookAuthenticationError:
-                return HttpResponse(status=401)
-            except ProviderProtocolError:
-                return HttpResponse(status=400)
-        stored.extend(updates)
-        return HttpResponse(status=204)
+    readme = (Path(__file__).parents[2] / "README.md").read_text(encoding="utf-8")
+    (snippet,) = (
+        block
+        for block in re.findall(r"```python\n(.*?)```", readme, re.DOTALL)
+        if "def ship24_webhook" in block
+    )
+    namespace: dict[str, Any] = {"store_tracking_update": stored.append}
+    exec(snippet, namespace)  # noqa: S102 - the documented snippet itself
+    ship24_webhook = namespace["ship24_webhook"]
 
     body = json.dumps(load_fixture("ship24", "webhook_events")["body"])
     factory = RequestFactory()
@@ -198,8 +199,11 @@ def test_readme_webhook_view_with_django_request_headers() -> None:
         def post(content: str, auth: str | None) -> int:
             extra = {"HTTP_AUTHORIZATION": auth} if auth is not None else {}
             request = factory.post("/hooks/ship24", content, "application/json", **extra)
-            return ship24_webhook(request).status_code
+            return int(ship24_webhook(request).status_code)
 
+        validation = ship24_webhook(factory.head("/hooks/ship24"))
+        assert (validation.status_code, validation.content) == (200, b"")
+        assert ship24_webhook(factory.get("/hooks/ship24")).status_code == 405
         assert post(body, None) == 401
         assert post(body, "Bearer wrong-secret") == 401
         assert post("{", f"Bearer {secret}") == 400

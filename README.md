@@ -274,20 +274,23 @@ There is intentionally no purchase task. See [ADR 0002](https://github.com/deron
 
 **Webhooks (Ship24)**: anyshipping authenticates and parses; the view, storage and deduplication stay in
 your code. `receive_webhook` checks the `Authorization` header first and never parses an unauthenticated
-body:
+body. Ship24 probes the URL with a `HEAD` request and saves it only if the answer is `200 OK` with no body;
+notifications then arrive by `POST`:
 
 ```python
 from django.http import HttpResponse
 from django.views.decorators.csrf import csrf_exempt
-from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_http_methods
 
 from anyshipping import ProviderProtocolError, WebhookAuthenticationError
 from anyshipping.contrib.django import get_tracking_client
 
 
 @csrf_exempt
-@require_POST
+@require_http_methods(["HEAD", "POST"])
 def ship24_webhook(request):
+    if request.method == "HEAD":
+        return HttpResponse()                     # URL validation by Ship24: 200, no body
     with get_tracking_client("default") as client:
         try:
             updates = client.receive_webhook(request.headers, request.body)
