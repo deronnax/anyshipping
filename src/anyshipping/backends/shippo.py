@@ -607,6 +607,13 @@ class ShippoBackend(HttpShippingBackend):
             raise self._error(resp, Operation.REFUND)
         try:
             body = self._ok(resp, Operation.REFUND)
+            if body.get("transaction") != ref.external_id:
+                raise ProviderProtocolError(
+                    "refund answer refers to another transaction",
+                    provider=_PROVIDER,
+                    operation=Operation.REFUND,
+                    code="unexpected_shape",
+                )
             raw = opt_str(body.get("status"))
             return RefundResult(
                 ref=ref, status=_REFUND.get(raw or "", RefundStatus.UNKNOWN), provider_status=raw

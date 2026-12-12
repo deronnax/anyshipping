@@ -69,6 +69,8 @@ synthetic fixtures. It has never been run against Shippo.
   **manual review**. When a 2xx answer cannot be mapped but carries an `object_id`, `reconciliation_ref`
   points at that transaction.
 - Refund: `QUEUED`/`PENDING` → `PENDING`, `SUCCESS` → `APPROVED`, `ERROR` → `REJECTED`, else `UNKNOWN`.
+  The answer's `transaction` must be the refunded transaction; otherwise `OperationOutcomeUnknown`
+  (`unexpected_shape`), never a status attributed to the wrong label.
 - Errors: 401 → auth; 403 → permission; 429 → rate limited; other 4xx → rejected. `detail` and field lists
   become `issues`.
 

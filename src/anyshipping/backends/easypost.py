@@ -673,6 +673,13 @@ class EasyPostBackend(HttpShippingBackend):
             raise _settle(self._error(resp, Operation.REFUND), _REFUND_UNSETTLED, unknown)
         try:
             shipment = self._ok(resp, Operation.REFUND)
+            if shipment.get("id") != ref.external_id:
+                raise ProviderProtocolError(
+                    "refund answer refers to another shipment",
+                    provider=_PROVIDER,
+                    operation=Operation.REFUND,
+                    code="unexpected_shape",
+                )
             raw = opt_str(shipment.get("refund_status"))
             return RefundResult(
                 ref=ref,

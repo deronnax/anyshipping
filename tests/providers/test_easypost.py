@@ -530,6 +530,18 @@ async def test_refund(mode: str) -> None:
     with pytest.raises(OperationOutcomeUnknown) as info:
         await call(client(r), mode, "refund", ref, idempotency_key="refund-0001")
     assert info.value.reconciliation_ref == ref
+    from tests.support.http_mock import load_fixture
+
+    other = {**load_fixture("easypost", "shipment_refund")["body"], "id": "shp_other"}
+    r.routes[2] = Route(
+        "POST",
+        r"/v2/shipments/[^/]+/refund",
+        Operation.REFUND,
+        lambda req: httpx.Response(200, json=other),
+    )
+    with pytest.raises(OperationOutcomeUnknown) as info:  # never attributed to the asked shipment
+        await call(client(r), mode, "refund", ref, idempotency_key="refund-0001")
+    assert info.value.code == "unexpected_shape"
     no_response = {"error": {"code": "REFUND.NO_RESPONSE", "message": "synthetic", "errors": []}}
     r.routes[2] = Route(
         "POST",

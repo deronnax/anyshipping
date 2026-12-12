@@ -93,7 +93,8 @@ the shipment. Refunds behave the same way with `OperationOutcomeUnknown`. Call `
   - `charged = None`: the actual charge is not derived, because `fees` semantics are unverified;
   - `refund_status` is surfaced as an info warning.
 - Refund `refund_status`: `submitted` → `PENDING`, `refunded` → `APPROVED`, `rejected` → `REJECTED`,
-  anything else → `UNKNOWN`.
+  anything else → `UNKNOWN`. The answer's `id` must be the refunded shipment; otherwise
+  `OperationOutcomeUnknown` (`unexpected_shape`), never a status attributed to the wrong label.
 - Errors:
   - body `{"error": {"code", "message", "errors": [ {field, message, suggestion} | "string" ]}}` becomes
     `issues`. The first issue carries the top-level EasyPost code. Field issues carry their own `code`

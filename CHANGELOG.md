@@ -16,6 +16,9 @@ The project is pre-alpha: public APIs may change between releases.
   client is built (`ConfigurationError(code="credential_mode_mismatch")`). EasyPost, which documents no
   key format, reads the shipment (`GET /shipments/{id}`) and checks its `mode` before every purchase and
   refund.
+- A refund answer is matched to the requested label (EasyPost shipment `id`, Shippo `transaction`). An
+  answer about another object raises `OperationOutcomeUnknown` instead of reporting its status for the
+  requested one.
 
 ## 0.1.0a2 (2026-12-12)
 

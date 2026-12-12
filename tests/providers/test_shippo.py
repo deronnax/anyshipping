@@ -318,6 +318,13 @@ async def test_refund(mode: str) -> None:
 
     with pytest.raises(OperationOutcomeUnknown):
         await call(client(r), mode, "refund", ref, idempotency_key="refund-0001")
+    other = {**load_fixture("shippo", "refund_queued")["body"], "transaction": "tx_other"}
+    r.routes[3] = Route(
+        "POST", "/refunds/", Operation.REFUND, fx("shippo", "refund_queued", body=other)
+    )
+    with pytest.raises(OperationOutcomeUnknown) as info:  # never attributed to the asked label
+        await call(client(r), mode, "refund", ref, idempotency_key="refund-0001")
+    assert info.value.code == "unexpected_shape"
 
 
 def test_token_of_another_mode_is_refused_before_any_request() -> None:
