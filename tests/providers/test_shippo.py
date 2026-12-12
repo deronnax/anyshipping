@@ -246,6 +246,17 @@ async def test_rate_mismatch_and_ambiguous(mode: str) -> None:
     with pytest.raises(PurchaseOutcomeUnknown) as info:
         await call(c, mode, "purchase", req, c.quote(req).quotes[0], idempotency_key="intent-0002")
     assert info.value.reconciliation_ref is None  # manual review: no verified lookup by rate
+    # Bought, but the answer cannot be mapped: unknown outcome, reconcilable by transaction id.
+    r.routes[1] = Route(
+        "POST",
+        "/transactions/",
+        Operation.PURCHASE,
+        fx("shippo", "transaction_success", body={**tx, "messages": "not a list"}),
+    )
+    with pytest.raises(PurchaseOutcomeUnknown) as info:
+        await call(c, mode, "purchase", req, c.quote(req).quotes[0], idempotency_key="intent-0003")
+    assert info.value.reconciliation_ref is not None
+    assert info.value.reconciliation_ref.external_id == tx["object_id"]
 
 
 @MODES

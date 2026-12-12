@@ -66,7 +66,7 @@ be purchased with the exact request it was quoted for.
 | Some carriers failed to rate | `QuoteResult(outcome=PARTIAL, diagnostics=…)` |
 | Connection not established | `ProviderUnavailable(code="connect_failed")` (safe) |
 | Read failure / 5xx on a safe read | bounded retries (jitter, `Retry-After`), then `ProviderUnavailable` |
-| Ambiguous failure on a mutation (timeout after send, 5xx, deadline) | `OperationOutcomeUnknown` / `PurchaseOutcomeUnknown(reconciliation_ref=…)`; never retried |
+| Ambiguous failure on a mutation (timeout after send, 5xx, deadline, unreadable or unmappable answer) | `OperationOutcomeUnknown` / `PurchaseOutcomeUnknown(reconciliation_ref=…)`; never retried |
 | Async task cancelled | `CancelledError` propagates; treat a cancelled purchase as an unknown outcome |
 
 ## Plugins

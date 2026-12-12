@@ -12,7 +12,8 @@ Policy implemented here (identical in both modes):
 * redirects are never followed; responses are size-limited;
 * retries with full jitter and ``Retry-After`` **only** for requests flagged ``safe_read``;
 * a mutating request is attempted exactly once; if its outcome is ambiguous (timeout after
-  sending, broken connection, 5xx) :class:`OperationOutcomeUnknown` is raised;
+  sending, broken connection, 5xx, a response too large or undecodable to read)
+  :class:`OperationOutcomeUnknown` is raised;
 * logs contain method, path, status, attempt and duration, never headers or bodies.
 """
 
@@ -239,12 +240,18 @@ class _Core:
             code=reason,
         )
 
-    def too_large(self, req: HttpRequest) -> ShippingError:
+    def unreadable(self, req: HttpRequest, reason: str) -> ShippingError:
+        """The response arrived but cannot be read (too large, undecodable content encoding).
+
+        For a mutation the provider may have applied it, so the outcome is unknown.
+        """
+        if req.mutating:
+            return self.ambiguous(req, reason)
         return ProviderProtocolError(
-            "response exceeds the configured size limit",
+            "response cannot be read",
             provider=self.provider,
             operation=req.operation,
-            code="response_too_large",
+            code=reason,
         )
 
     def check_final(self, req: HttpRequest, resp: HttpResponse) -> HttpResponse:
@@ -366,6 +373,9 @@ class SyncTransport:
                 core.log(req, type(exc).__name__, attempt, started)
                 error = core.ambiguous(req, "transport_error")
                 error.__cause__ = exc
+            except httpx.DecodingError as exc:
+                core.log(req, type(exc).__name__, attempt, started)
+                raise core.unreadable(req, "undecodable_response") from exc
             outcome = core.after_attempt(req, attempt, resp, error, deadline)
             if isinstance(outcome, HttpResponse):
                 return outcome
@@ -394,7 +404,7 @@ class SyncTransport:
             for chunk in response.iter_bytes():
                 size += len(chunk)
                 if size > limit:
-                    raise self._core.too_large(req)
+                    raise self._core.unreadable(req, "response_too_large")
                 chunks.append(chunk)
             return self._core.to_response(response.status_code, response.headers, b"".join(chunks))
 
@@ -488,6 +498,9 @@ class AsyncTransport:
                 core.log(req, type(exc).__name__, attempt, started)
                 error = core.ambiguous(req, "transport_error")
                 error.__cause__ = exc
+            except httpx.DecodingError as exc:
+                core.log(req, type(exc).__name__, attempt, started)
+                raise core.unreadable(req, "undecodable_response") from exc
             outcome = core.after_attempt(req, attempt, resp, error, deadline)
             if isinstance(outcome, HttpResponse):
                 return outcome
@@ -516,7 +529,7 @@ class AsyncTransport:
             async for chunk in response.aiter_bytes():
                 size += len(chunk)
                 if size > limit:
-                    raise self._core.too_large(req)
+                    raise self._core.unreadable(req, "response_too_large")
                 chunks.append(chunk)
             return self._core.to_response(response.status_code, response.headers, b"".join(chunks))
 

@@ -25,6 +25,7 @@ from anyshipping._adapter import (
     mm_to_inches,
     opt_str,
     parse_iso_date,
+    unprocessable_code,
     unsupported_field,
 )
 from anyshipping.backends.base import HttpShippingBackend
@@ -540,6 +541,17 @@ class EasyPostBackend(HttpShippingBackend):
                 code="missing_upstream_context",
             )
         ref = self._ref(shipment_id)
+
+        def unknown(code: str, request_id: str | None) -> PurchaseOutcomeUnknown:
+            return PurchaseOutcomeUnknown(
+                "EasyPost purchase outcome is unknown; reconcile with get_purchase",
+                provider=_PROVIDER,
+                operation=Operation.PURCHASE,
+                code=code,
+                request_id=request_id,
+                reconciliation_ref=ref,
+            )
+
         # EasyPost documents no idempotency mechanism: the key is NOT sent (see provider doc).
         try:
             resp = yield HttpRequest(
@@ -550,16 +562,16 @@ class EasyPostBackend(HttpShippingBackend):
                 mutating=True,
             )
         except OperationOutcomeUnknown as exc:
-            raise PurchaseOutcomeUnknown(
-                "EasyPost purchase outcome is unknown; reconcile with get_purchase",
-                provider=_PROVIDER,
-                operation=Operation.PURCHASE,
-                code=exc.code,
-                request_id=exc.request_id,
-                reconciliation_ref=ref,
-            ) from None
-        shipment = self._ok(resp, Operation.PURCHASE)
-        return self._purchase_result(shipment, ref, expected_rate_id=rate_id)
+            raise unknown(exc.code, exc.request_id) from None
+        if not 200 <= resp.status < 300:
+            raise self._error(resp, Operation.PURCHASE)
+        try:
+            shipment = self._ok(resp, Operation.PURCHASE)
+            return self._purchase_result(shipment, ref, expected_rate_id=rate_id)
+        except (ProviderProtocolError, ValueError) as exc:
+            # EasyPost accepted the purchase but its answer cannot be processed: a label may
+            # have been bought, so this is an unknown outcome, never a failure.
+            raise unknown(unprocessable_code(exc), resp.request_id) from None
 
     def get_purchase_flow(self, ref: ProviderRef) -> Flow[PurchaseResult]:
         if ref.resource != "shipment":
@@ -589,6 +601,16 @@ class EasyPostBackend(HttpShippingBackend):
         return self._refund(ref)
 
     def _refund(self, ref: ProviderRef) -> Flow[RefundResult]:
+        def unknown(code: str, request_id: str | None) -> OperationOutcomeUnknown:
+            return OperationOutcomeUnknown(
+                "EasyPost refund outcome is unknown; check refund_status with get_purchase",
+                provider=_PROVIDER,
+                operation=Operation.REFUND,
+                code=code,
+                request_id=request_id,
+                reconciliation_ref=ref,
+            )
+
         try:
             resp = yield HttpRequest(
                 "POST",
@@ -597,18 +619,16 @@ class EasyPostBackend(HttpShippingBackend):
                 mutating=True,
             )
         except OperationOutcomeUnknown as exc:
-            raise OperationOutcomeUnknown(
-                "EasyPost refund outcome is unknown; check refund_status with get_purchase",
-                provider=_PROVIDER,
-                operation=Operation.REFUND,
-                code=exc.code,
-                request_id=exc.request_id,
-                reconciliation_ref=ref,
-            ) from None
-        shipment = self._ok(resp, Operation.REFUND)
-        raw = opt_str(shipment.get("refund_status"))
-        return RefundResult(
-            ref=ref,
-            status=_REFUND.get(raw or "", RefundStatus.UNKNOWN),
-            provider_status=raw,
-        )
+            raise unknown(exc.code, exc.request_id) from None
+        if not 200 <= resp.status < 300:
+            raise self._error(resp, Operation.REFUND)
+        try:
+            shipment = self._ok(resp, Operation.REFUND)
+            raw = opt_str(shipment.get("refund_status"))
+            return RefundResult(
+                ref=ref,
+                status=_REFUND.get(raw or "", RefundStatus.UNKNOWN),
+                provider_status=raw,
+            )
+        except (ProviderProtocolError, ValueError) as exc:
+            raise unknown(unprocessable_code(exc), resp.request_id) from None

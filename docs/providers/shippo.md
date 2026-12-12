@@ -61,8 +61,10 @@ synthetic fixtures. It has never been run against Shippo.
   - an unknown status → `UNKNOWN_OUTCOME`;
   - a transaction `rate` that differs from the selected quote → `UNKNOWN_OUTCOME`.
 - `ProviderRef.resource = "transaction"`.
-- Ambiguous purchase failure raises `PurchaseOutcomeUnknown(reconciliation_ref=None)`. The transaction id is
-  unknown at that point and no verified lookup-by-rate is used, so this requires **manual review**.
+- Ambiguous purchase failure raises `PurchaseOutcomeUnknown`. After a timeout or a 5xx the transaction id is
+  unknown and no verified lookup-by-rate is used, so `reconciliation_ref` is `None` and this requires
+  **manual review**. When a 2xx answer cannot be mapped but carries an `object_id`, `reconciliation_ref`
+  points at that transaction.
 - Refund: `QUEUED`/`PENDING` → `PENDING`, `SUCCESS` → `APPROVED`, `ERROR` → `REJECTED`, else `UNKNOWN`.
 - Errors: 401 → auth; 403 → permission; 429 → rate limited; other 4xx → rejected. `detail` and field lists
   become `issues`.

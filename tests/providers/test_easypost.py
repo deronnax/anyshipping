@@ -320,11 +320,18 @@ async def test_purchase_rate_mismatch_needs_review(mode: str) -> None:
 
 
 @MODES
-@pytest.mark.parametrize("failure", ["timeout", 502])
+@pytest.mark.parametrize("failure", ["timeout", 502, "not_json", "invalid_data"])
 async def test_ambiguous_purchase_is_not_retried(mode: str, failure: Any) -> None:
+    from tests.support.http_mock import load_fixture
+
     def boom(request: httpx.Request) -> httpx.Response:
         if failure == "timeout":
             raise httpx.ReadTimeout("t")
+        if failure == "not_json":  # bought, but the answer cannot be read
+            return httpx.Response(200, content=b"<html>")
+        if failure == "invalid_data":  # bought, but the answer cannot be mapped
+            body = load_fixture("easypost", "shipment_buy")["body"]
+            return httpx.Response(200, json={**body, "tracking_code": "   "})
         return httpx.Response(failure)
 
     r = easypost_router()

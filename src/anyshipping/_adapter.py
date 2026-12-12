@@ -7,7 +7,7 @@ from datetime import date, datetime
 from decimal import ROUND_CEILING, Decimal, InvalidOperation
 
 from anyshipping.enums import IssueSource, Operation, Severity
-from anyshipping.errors import InvalidRequest, ProviderProtocolError
+from anyshipping.errors import InvalidRequest, ProviderProtocolError, ShippingError
 from anyshipping.models import Issue
 
 __all__ = [
@@ -23,6 +23,7 @@ __all__ = [
     "grams_to_ounces",
     "mm_to_inches",
     "parse_iso_date",
+    "unprocessable_code",
     "unsupported_field",
 ]
 
@@ -127,3 +128,8 @@ def unsupported_field(provider: str, field_path: str, operation: Operation) -> I
             ),
         ),
     )
+
+
+def unprocessable_code(exc: Exception) -> str:
+    """Error code for a provider response that was received but could not be processed."""
+    return exc.code if isinstance(exc, ShippingError) else "invalid_response_data"

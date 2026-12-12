@@ -234,6 +234,24 @@ async def test_response_size_limit(mode: str) -> None:
     assert info.value.code == "response_too_large"
 
 
+@MODES
+@pytest.mark.parametrize(
+    ("body", "headers", "code"),
+    [
+        (b"x" * 2000, {}, "response_too_large"),
+        (b"not gzip", {"Content-Encoding": "gzip"}, "undecodable_response"),
+    ],
+)
+async def test_unreadable_mutation_response_is_unknown_outcome(
+    mode: str, body: bytes, headers: dict[str, str], code: str
+) -> None:
+    response = httpx.Response(200, headers=headers, stream=httpx.ByteStream(body))
+    tr, _ = make(responses(response), mode, max_response_bytes=1000)
+    with pytest.raises(OperationOutcomeUnknown) as info:
+        await send(tr, BUY, mode)
+    assert info.value.code == code
+
+
 async def test_flow_driving_and_exception_injection() -> None:
     def flow():  # type: ignore[no-untyped-def]
         try:

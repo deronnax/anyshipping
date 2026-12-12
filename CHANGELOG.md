@@ -5,6 +5,13 @@ The project is pre-alpha: public APIs may change between releases.
 
 ## Unreleased
 
+### Fixed
+
+- A purchase or refund whose answer arrives but cannot be read or mapped (malformed or oversized body,
+  undecodable content encoding, unexpected data) now raises `PurchaseOutcomeUnknown` /
+  `OperationOutcomeUnknown` with a reconciliation reference, instead of an error that looked like a
+  failure and could lead a host to buy twice.
+
 ## 0.1.0a1 (2026-12-11)
 
 First public alpha release.

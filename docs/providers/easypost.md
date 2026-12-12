@@ -37,8 +37,9 @@ It has never been used with a production key. Remaining open items are listed be
 
 EasyPost documents **no** idempotency mechanism, and the official SDK sends no idempotency header. The
 `idempotency_key` is therefore **not sent**. The facade still requires it so the host binds and persists its
-intent. A purchase that times out, breaks the connection after sending, or returns 5xx/408 raises
-`PurchaseOutcomeUnknown` with `reconciliation_ref` pointing at the shipment. Call `get_purchase`: a
+intent. A purchase that times out, breaks the connection after sending, returns 5xx/408, or returns a 2xx
+answer that cannot be read or mapped raises `PurchaseOutcomeUnknown` with `reconciliation_ref` pointing at
+the shipment. Refunds behave the same way with `OperationOutcomeUnknown`. Call `get_purchase`: a
 `postage_label` means it was bought.
 
 ## Mapping (domain → EasyPost)

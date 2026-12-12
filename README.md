@@ -148,7 +148,8 @@ ShippingError
     ProviderRejectedRequest     permanent: do not retry unchanged
     ProviderRateLimited         .retry_after
     ProviderUnavailable         transient; request known not to have had an effect (or a read)
-    ProviderProtocolError       malformed/unexpected response, environment mismatch
+    ProviderProtocolError       malformed/unexpected response, environment mismatch (on a purchase or
+                                refund, an unreadable answer is an OperationOutcomeUnknown instead)
     OperationOutcomeUnknown     a mutation may or may not have happened (.reconciliation_ref)
       PurchaseOutcomeUnknown    reconcile with get_purchase or review manually before any new attempt
 ```

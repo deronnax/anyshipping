@@ -21,6 +21,7 @@ from anyshipping._adapter import (
     as_str,
     opt_str,
     parse_iso_date,
+    unprocessable_code,
     unsupported_field,
 )
 from anyshipping.backends.base import HttpShippingBackend
@@ -483,6 +484,22 @@ class ShippoBackend(HttpShippingBackend):
                 operation=Operation.PURCHASE,
                 code="missing_upstream_context",
             )
+
+        def unknown(
+            code: str, request_id: str | None, ref: ProviderRef | None
+        ) -> PurchaseOutcomeUnknown:
+            # Without a transaction id, reconciliation needs manual review of the account's
+            # transactions (no verified lookup by rate is used).
+            return PurchaseOutcomeUnknown(
+                "Shippo purchase outcome is unknown; reconcile with get_purchase when a "
+                "reference is given, otherwise review the account's transactions",
+                provider=_PROVIDER,
+                operation=Operation.PURCHASE,
+                code=code,
+                request_id=request_id,
+                reconciliation_ref=ref,
+            )
+
         # No documented idempotency mechanism: the key is not sent (see provider doc).
         try:
             resp = yield HttpRequest(
@@ -493,17 +510,25 @@ class ShippoBackend(HttpShippingBackend):
                 mutating=True,
             )
         except OperationOutcomeUnknown as exc:
-            # The transaction id is unknown at this point: reconciliation needs manual review
-            # of the account's transactions (no verified lookup by rate is used).
-            raise PurchaseOutcomeUnknown(
-                "Shippo purchase outcome is unknown; review the account's transactions",
-                provider=_PROVIDER,
-                operation=Operation.PURCHASE,
-                code=exc.code,
-                request_id=exc.request_id,
-                reconciliation_ref=None,
-            ) from None
-        return self._transaction(self._ok(resp, Operation.PURCHASE), Operation.PURCHASE, quote)
+            raise unknown(exc.code, exc.request_id, None) from None
+        if not 200 <= resp.status < 300:
+            raise self._error(resp, Operation.PURCHASE)
+        try:
+            tx = self._ok(resp, Operation.PURCHASE)
+            return self._transaction(tx, Operation.PURCHASE, quote)
+        except (ProviderProtocolError, ValueError) as exc:
+            # Shippo accepted the purchase but its answer cannot be processed: a label may
+            # have been bought, so this is an unknown outcome, never a failure.
+            raise unknown(unprocessable_code(exc), resp.request_id, self._ref_in(resp)) from None
+
+    def _ref_in(self, resp: HttpResponse) -> ProviderRef | None:
+        """Transaction reference from a response body, when one can be read from it."""
+        try:
+            body = parse_json(resp, provider=_PROVIDER, operation=Operation.PURCHASE)
+            tx_id = opt_str(body.get("object_id")) if isinstance(body, Mapping) else None
+            return self._ref(tx_id) if tx_id else None
+        except (ProviderProtocolError, ValueError):
+            return None
 
     def get_purchase_flow(self, ref: ProviderRef) -> Flow[PurchaseResult]:
         if ref.resource != "transaction":
@@ -541,6 +566,16 @@ class ShippoBackend(HttpShippingBackend):
         return self._refund(ref)
 
     def _refund(self, ref: ProviderRef) -> Flow[RefundResult]:
+        def unknown(code: str, request_id: str | None) -> OperationOutcomeUnknown:
+            return OperationOutcomeUnknown(
+                "Shippo refund outcome is unknown; check the transaction status",
+                provider=_PROVIDER,
+                operation=Operation.REFUND,
+                code=code,
+                request_id=request_id,
+                reconciliation_ref=ref,
+            )
+
         try:
             resp = yield HttpRequest(
                 "POST",
@@ -550,16 +585,14 @@ class ShippoBackend(HttpShippingBackend):
                 mutating=True,
             )
         except OperationOutcomeUnknown as exc:
-            raise OperationOutcomeUnknown(
-                "Shippo refund outcome is unknown; check the transaction status",
-                provider=_PROVIDER,
-                operation=Operation.REFUND,
-                code=exc.code,
-                request_id=exc.request_id,
-                reconciliation_ref=ref,
-            ) from None
-        body = self._ok(resp, Operation.REFUND)
-        raw = opt_str(body.get("status"))
-        return RefundResult(
-            ref=ref, status=_REFUND.get(raw or "", RefundStatus.UNKNOWN), provider_status=raw
-        )
+            raise unknown(exc.code, exc.request_id) from None
+        if not 200 <= resp.status < 300:
+            raise self._error(resp, Operation.REFUND)
+        try:
+            body = self._ok(resp, Operation.REFUND)
+            raw = opt_str(body.get("status"))
+            return RefundResult(
+                ref=ref, status=_REFUND.get(raw or "", RefundStatus.UNKNOWN), provider_status=raw
+            )
+        except (ProviderProtocolError, ValueError) as exc:
+            raise unknown(unprocessable_code(exc), resp.request_id) from None
