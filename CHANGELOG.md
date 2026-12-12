@@ -11,6 +11,9 @@ The project is pre-alpha: public APIs may change between releases.
   undecodable content encoding, unexpected data) now raises `PurchaseOutcomeUnknown` /
   `OperationOutcomeUnknown` with a reconciliation reference, instead of an error that looked like a
   failure and could lead a host to buy twice.
+- `customs_from_karrio` / `request_from_karrio` with `commodity_values="line_total"` now refuse a line
+  total that does not divide exactly by the quantity. It used to produce a rounded unit value, so the
+  declared total changed (10.00 for 3 items was declared as 9.999…).
 
 ## 0.1.0a1 (2026-12-11)
 

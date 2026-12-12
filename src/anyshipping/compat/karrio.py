@@ -322,6 +322,11 @@ def _customs(
             raise KarrioConversionError(f"{cpath}.value_currency is required")
         value = _decimal(raw.get("value_amount"), f"{cpath}.value_amount")
         unit_value = value if commodity_values == "unit" else value / quantity
+        if unit_value * quantity != value:
+            # A rounded unit value would change the declared total: refuse rather than guess.
+            raise KarrioConversionError(
+                f"{cpath}.value_amount: the line total does not divide exactly by the quantity"
+            )
         unit_mass = None
         if raw.get("weight") is not None:
             grams = _decimal(raw.get("weight"), f"{cpath}.weight") * _GRAMS.get(
@@ -389,6 +394,7 @@ def customs_from_karrio(
 
     ``commodity_values`` must state whether your Karrio ``value_amount``/``weight`` were per unit
     or per line: the Karrio model does not define it, and guessing would corrupt a declaration.
+    With ``"line_total"``, a value that does not divide exactly by the quantity is refused.
     """
     ctx = _Ctx(ignore)
     customs = _customs(data, "customs", ctx, commodity_values)
