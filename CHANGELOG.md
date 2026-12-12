@@ -22,6 +22,9 @@ The project is pre-alpha: public APIs may change between releases.
 - Sync transport: the total deadline is also checked when the response headers arrive and at the end of the
   body, so a late answer (slow headers, empty body) is no longer accepted past `total_timeout`. For a
   mutation it is an unknown outcome, as in async mode.
+- EasyPost: a rate carrying landed cost (duties and taxes, with a guarantee activated at purchase) is
+  skipped with a `landed_cost_unsupported` diagnostic. Its total left out duties and taxes the library cannot
+  represent, so it could have been approved for less than its cost.
 
 ## 0.1.0a2 (2026-12-12)
 

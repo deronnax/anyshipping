@@ -520,6 +520,18 @@ class EasyPostBackend(HttpShippingBackend):
         quotes: list[RateQuote] = []
         diagnostics: list[Issue] = []
         for raw in as_list(shipment.get("rates"), _PROVIDER, Operation.QUOTE, "rates"):
+            if isinstance(raw, Mapping) and raw.get("landed_cost") is not None:
+                # Duties, taxes and a guarantee EasyPost activates at purchase: their fields are not
+                # documented, so the total would understate the cost. Never offered for approval.
+                diagnostics.append(
+                    Issue(
+                        code="landed_cost_unsupported",
+                        message="a rate with landed cost (duties, taxes) was skipped",
+                        severity=Severity.WARNING,
+                        source=IssueSource.ADAPTER,
+                    )
+                )
+                continue
             try:
                 quotes.append(self._rate(raw, request, shipment_id, fingerprint))
             except (ProviderProtocolError, ValueError):

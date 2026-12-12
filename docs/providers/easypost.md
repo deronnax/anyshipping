@@ -80,6 +80,11 @@ the shipment. Refunds behave the same way with `OperationOutcomeUnknown`. Call `
   - `delivery_days`, `delivery_date` and `delivery_date_guaranteed` go into `DeliveryEstimate`;
   - `charges` stays empty because EasyPost does not break the rate down;
   - `expires_at = None` because no expiry is documented. Hosts can set `quote_max_age`.
+- A rate carrying a `landed_cost` object (duties, taxes and fees for eligible international rates; EasyPost
+  activates the associated guarantee before buying the label) is **skipped** with a `landed_cost_unsupported`
+  diagnostic. Its sub-fields are not documented, so its total would understate the cost to approve
+  (<https://docs.easypost.com/guides/landed-cost-guide>, <https://docs.easypost.com/docs/shipments/rates>).
+  Landed cost must be enabled on the account, so other accounts are unaffected.
 - `messages[]` (carrier rating errors) become diagnostics, giving `PARTIAL` when some rates exist and
   `NO_SERVICE` when none do. A rate that cannot be parsed is skipped with an `unparseable_rate` diagnostic and
   is never invented.

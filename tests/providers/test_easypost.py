@@ -127,6 +127,7 @@ async def test_unparseable_rate_is_reported_not_invented(mode: str) -> None:
 
     body = load_fixture("easypost", "shipment_create")["body"]
     body["rates"][1]["rate"] = None
+    body["rates"].append({**body["rates"][0], "id": "rate_landed", "landed_cost": {"synthetic": 1}})
     r = Router(
         [
             Route(
@@ -139,7 +140,7 @@ async def test_unparseable_rate_is_reported_not_invented(mode: str) -> None:
     )
     result = await call(client(r), mode, "quote", international_request())
     assert result.outcome is QuoteOutcome.PARTIAL and len(result.quotes) == 1
-    assert result.diagnostics[0].code == "unparseable_rate"
+    assert [d.code for d in result.diagnostics] == ["unparseable_rate", "landed_cost_unsupported"]
 
 
 @MODES
