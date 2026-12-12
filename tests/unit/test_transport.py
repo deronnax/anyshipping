@@ -10,6 +10,7 @@ from typing import Any
 
 import pytest
 
+import anyshipping
 from tests.conftest import require_optional
 
 require_optional("httpx")
@@ -115,6 +116,7 @@ async def test_request_building_and_headers(mode: str) -> None:
     sent = h.seen[0]  # type: ignore[attr-defined]
     assert str(sent.url) == "https://api.acme.example/v1/things/1/buy"
     assert sent.headers["authorization"] == "Bearer sk_secret"
+    assert sent.headers["user-agent"] == f"anyshipping/{anyshipping.__version__}"
     assert json.loads(sent.content) == {"x": "1.50"}  # Decimal sent as string, never float
     assert resp.request_id == "rid-1" and resp.header("x-request-id") == "rid-1"
 

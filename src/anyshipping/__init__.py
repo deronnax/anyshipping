@@ -4,6 +4,7 @@ The names exported here form the stable public API. Importing this package perfo
 does not import Django or HTTPX, and does not read any settings.
 """
 
+from anyshipping._version import __version__
 from anyshipping.backends.base import HttpShippingBackend, ShippingBackend, SyncShippingBackend
 from anyshipping.capabilities import AsyncSupport, Capabilities
 from anyshipping.client import ShippingClient, TrackingClient, create_backend, select_quote
@@ -77,8 +78,6 @@ from anyshipping.models import (
 )
 from anyshipping.registry import Registry
 from anyshipping.tracking.base import HttpTrackingBackend, SyncTrackingBackend, TrackingBackend
-
-__version__ = "0.1.0a2.dev0"
 
 __all__ = [
     "DSN",

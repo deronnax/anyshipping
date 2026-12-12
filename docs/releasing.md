@@ -20,8 +20,9 @@ default.
 ## Each release
 
 1. Make sure CI is green on `main`.
-2. Set `version` in `pyproject.toml` to a public PEP 440 version, for example `0.1.0a1`. Run `uv lock`, then
-   move the `Unreleased` section of `CHANGELOG.md` under that version with the date.
+2. Set `version` in `pyproject.toml` and `__version__` in `src/anyshipping/_version.py` to a public PEP 440
+   version, for example `0.1.0a1`. Run `uv lock`, then move the `Unreleased` section of `CHANGELOG.md` under
+   that version with the date.
 3. Commit, then tag and push:
    ```bash
    git tag -a v0.1.0a1 -m "anyshipping 0.1.0a1"
@@ -39,7 +40,7 @@ default.
      "anyshipping==0.1.0a1"
    ```
 6. Approve the `pypi` deployment.
-7. Set the version back to the next `.dev0`, for example `0.1.0a2.dev0`.
+7. Set both versions back to the next `.dev0`, for example `0.1.0a2.dev0`.
 
 A version uploaded to PyPI can never be uploaded again, even after deletion. Fix forward with a new version,
 and yank a broken one rather than deleting it.

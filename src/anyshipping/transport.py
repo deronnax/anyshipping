@@ -34,6 +34,7 @@ from urllib.parse import urlsplit
 
 import httpx
 
+from anyshipping._version import __version__
 from anyshipping.config import HttpSettings
 from anyshipping.enums import Operation
 from anyshipping.errors import (
@@ -188,7 +189,7 @@ class _Core:
         )
 
     def build(self, req: HttpRequest) -> tuple[str, dict[str, str], bytes | None]:
-        headers = {"Accept": "application/json", "User-Agent": "anyshipping/0.1"}
+        headers = {"Accept": "application/json", "User-Agent": f"anyshipping/{__version__}"}
         headers.update(self.extra_headers)
         headers.update(self.auth_headers())
         body: bytes | None = None
