@@ -384,6 +384,7 @@ def test_helpers() -> None:
     assert parse_retry_after("5", now=0) == 5
     assert parse_retry_after("Thu, 01 Jan 1970 00:00:10 GMT", now=0) == 10
     assert parse_retry_after("garbage", now=0) is None
+    assert parse_retry_after("\u00b2", now=0) is None  # a Unicode digit, not delta-seconds
     assert parse_retry_after(None, now=0) is None
     resp = HttpResponse(200, {}, b'{"a": 1.10}')
     assert parse_json(resp, provider="x", operation=Operation.QUOTE) == {"a": Decimal("1.10")}

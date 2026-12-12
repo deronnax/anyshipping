@@ -16,6 +16,9 @@ The project is pre-alpha: public APIs may change between releases.
   declared total changed (10.00 for 3 items was declared as 9.999…).
 - Sync mode now enforces `total_timeout` while a response body is being read; a slowly streamed body
   could keep an operation running well past it.
+- Errors that escaped as raw exceptions are now typed: a `Retry-After` header made of a non-ASCII digit
+  (`ValueError`) and a Ship24 webhook carrying identifiers the models reject (Pydantic `ValidationError`,
+  now `ProviderProtocolError(code="invalid_webhook_data")`).
 
 ## 0.1.0a1 (2026-12-11)
 

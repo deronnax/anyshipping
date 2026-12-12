@@ -374,7 +374,15 @@ class Ship24Backend(HttpTrackingBackend):
             raise ProviderProtocolError(
                 "webhook carries no tracking", provider=_PROVIDER, operation=op, code="no_trackings"
             )
-        return tuple(self._update(item, op) for item in items)
+        try:
+            return tuple(self._update(item, op) for item in items)
+        except ValueError:  # e.g. an identifier the models reject (control characters)
+            raise ProviderProtocolError(
+                "webhook carries data that cannot be represented",
+                provider=_PROVIDER,
+                operation=op,
+                code="invalid_webhook_data",
+            ) from None
 
     def _update(self, raw: object, op: Operation) -> TrackingUpdate:
         item = as_dict(raw, _PROVIDER, op, "trackings[]")

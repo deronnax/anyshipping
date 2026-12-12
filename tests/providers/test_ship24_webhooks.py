@@ -208,6 +208,10 @@ def _tracker_missing(item: dict[str, object]) -> None:
     del item["tracker"]
 
 
+def _control_char_in_tracker_id(item: dict[str, object]) -> None:
+    item["tracker"] = {"trackerId": "trk\u0001"}
+
+
 @pytest.mark.parametrize(
     ("payload", "code"),
     [
@@ -221,6 +225,7 @@ def _tracker_missing(item: dict[str, object]) -> None:
         (_with("webhook_events", _no_tracker_ids), "missing_tracker_id"),
         (_with("webhook_events", _events_not_a_list), None),
         (_with("webhook_events", _tracker_missing), None),
+        (_with("webhook_events", _control_char_in_tracker_id), "invalid_webhook_data"),
     ],
 )
 def test_malformed_bodies_raise_protocol_errors(payload: bytes, code: str | None) -> None:

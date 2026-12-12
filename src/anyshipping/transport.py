@@ -137,7 +137,7 @@ def parse_retry_after(value: str | None, *, now: float) -> float | None:
     if value is None:
         return None
     value = value.strip()
-    if value.isdigit():
+    if value.isascii() and value.isdigit():  # str.isdigit() also accepts e.g. '²'
         return float(value)
     try:
         when = parsedate_to_datetime(value)
