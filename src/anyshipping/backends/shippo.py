@@ -101,6 +101,7 @@ def _label_media_type(file_type: str | None) -> str:
     return "application/octet-stream"
 
 
+_METADATA_MAX = 100
 _TOKEN_PREFIX = {Environment.TEST: "shippo_test_", Environment.LIVE: "shippo_live_"}
 
 
@@ -517,13 +518,23 @@ class ShippoBackend(HttpShippingBackend):
                 reconciliation_ref=ref,
             )
 
-        # No documented idempotency mechanism: the key is not sent (see provider doc).
+        # Shippo documents no idempotency mechanism: two calls can buy two labels, so the host
+        # must reserve the intent (see README). The key goes into the transaction ``metadata``
+        # (documented as up to 100 characters) so a label can be traced back to its intent.
+        if len(idempotency_key) > _METADATA_MAX:
+            raise InvalidRequest(
+                f"Shippo keeps at most {_METADATA_MAX} characters of transaction metadata: use a "
+                "shorter idempotency_key",
+                provider=_PROVIDER,
+                operation=Operation.PURCHASE,
+                code="idempotency_key_too_long",
+            )
         try:
             resp = yield HttpRequest(
                 "POST",
                 "/transactions/",
                 Operation.PURCHASE,
-                json_body={"rate": rate_id, "async": False},
+                json_body={"rate": rate_id, "async": False, "metadata": idempotency_key},
                 mutating=True,
             )
         except OperationOutcomeUnknown as exc:

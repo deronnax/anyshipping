@@ -35,7 +35,9 @@ synthetic fixtures. It has never been run against Shippo.
     (`source`, `code`, `text`).
 - Rate fields: `object_id`, `amount` (string), `currency`, `provider`, `servicelevel{name, token}`,
   `estimated_days`, `arrives_by`, `messages`.
-- `POST /transactions/` with `{"rate": <rate id>, "async": false}`:
+- `POST /transactions/` with `{"rate": <rate id>, "async": false, "metadata": <idempotency_key>}`:
+  - `metadata` is documented on the Transaction object as "a string of up to 100 characters"; a longer
+    `idempotency_key` raises `InvalidRequest(code="idempotency_key_too_long")` before any request;
   - `status`: `WAITING|QUEUED|SUCCESS|ERROR|REFUNDED|REFUNDPENDING|REFUNDREJECTED`;
   - other fields used: `label_url`, `label_file_type`, `tracking_number`, `commercial_invoice_url`, `rate`,
     `messages`.
@@ -44,7 +46,10 @@ synthetic fixtures. It has never been run against Shippo.
 - `POST /refunds/` with `{"transaction": id, "async": false}`:
   - status `QUEUED|PENDING|SUCCESS|ERROR`;
   - pending can take up to 14 days; requests must be made within 90 days.
-- No idempotency mechanism found. 429 limits are documented per minute, but no `Retry-After` header is
+- No idempotency mechanism found (no `Idempotency-Key` header): two purchase calls for the same intent can
+  buy two labels. The host must reserve each intent before purchasing (README, "Idempotency is the host's
+  job"); the key in `metadata` only lets a label be traced back to its intent.
+  429 limits are documented per minute, but no `Retry-After` header is
   documented.
 
 ## Mapping

@@ -175,6 +175,19 @@ Lifecycles:
 Retries: only documented safe reads are retried (bounded, with jitter and `Retry-After`). Purchases, refunds
 and quote POSTs are attempted once. There is never an automatic fallback to another provider.
 
+**Idempotency is the host's job.** `idempotency_key` binds a call to your intent; anyshipping does not
+deduplicate calls. EasyPost and Shippo document no idempotency mechanism, so two `purchase` calls for the
+same intent (two workers, a retry after a crash, a double click) can buy two labels. Before a purchase or a
+refund:
+- reserve the intent durably and atomically, e.g. insert a row with a unique constraint on the key and
+  commit it before the paid call;
+- let only the caller that created the reservation make the call; others wait for its recorded outcome;
+- record the outcome. After `OperationOutcomeUnknown`, never call again for that intent: reconcile with
+  `get_purchase`, or review manually when `reconciliation_ref` is `None`.
+
+The fake backend deduplicates keys in memory, for tests only. Shippo receives the key as the transaction
+`metadata` (at most 100 characters), so a label can be traced back to its intent.
+
 ## Writing a plugin
 
 ```toml

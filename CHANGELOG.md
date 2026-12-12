@@ -31,6 +31,13 @@ The project is pre-alpha: public APIs may change between releases.
 - README: the Ship24 Django webhook view answers Ship24's `HEAD` URL validation with `200` (it used
   `@require_POST`, so the URL could not be saved). The test now runs the documented snippet itself.
 
+### Changed
+
+- Shippo: the `idempotency_key` is sent as the transaction `metadata` so a label can be traced back to its
+  intent; a key longer than the documented 100 characters raises `InvalidRequest` before any request.
+- README: new "Idempotency is the host's job" section. Providers do not deduplicate purchases, so the host
+  must reserve each intent durably and atomically before the paid call.
+
 ## 0.1.0a2 (2026-12-12)
 
 Fixes from a full code audit. The first one matters for anyone purchasing labels.

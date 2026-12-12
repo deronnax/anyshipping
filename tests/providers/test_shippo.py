@@ -143,7 +143,7 @@ async def test_purchase_success(mode: str) -> None:
     req = domestic_request()
     quote = (await call(c, mode, "quote", req)).quotes[0]
     p = await call(c, mode, "purchase", req, quote, idempotency_key="intent-0001")
-    assert r.json_body(1) == {"rate": "rate_shippo_1", "async": False}
+    assert r.json_body(1) == {"rate": "rate_shippo_1", "async": False, "metadata": "intent-0001"}
     assert p.status is PurchaseStatus.PURCHASED
     assert p.ref.resource == "transaction" and p.ref.external_id == "tx_shippo_1"
     assert p.documents[0].media_type == "application/pdf"
@@ -348,11 +348,18 @@ def test_token_of_another_mode_is_refused_before_any_request() -> None:
 
 
 async def test_missing_context() -> None:
-    c = client(shippo_router())
+    r = shippo_router()
+    c = client(r)
     req = domestic_request()
-    quote = c.quote(req).quotes[0].model_copy(update={"upstream_context": {}})
+    quote = c.quote(req).quotes[0]
     with pytest.raises(QuoteMismatch):
-        c.purchase(req, quote, idempotency_key="intent-0001")
+        c.purchase(
+            req, quote.model_copy(update={"upstream_context": {}}), idempotency_key="intent-0001"
+        )
+    with pytest.raises(InvalidRequest) as info:  # would not fit in the transaction metadata
+        c.purchase(req, quote, idempotency_key="k" * 101)
+    assert info.value.code == "idempotency_key_too_long"
+    assert r.calls[Operation.PURCHASE] == 0
 
 
 def test_label_media_types() -> None:
