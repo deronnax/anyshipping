@@ -160,6 +160,10 @@ def test_models_are_frozen() -> None:
     req = domestic_request()
     with pytest.raises(ValidationError):
         req.customer_reference = "x"  # type: ignore[misc]
+    tagged = ShipmentRequest.model_validate({**req.model_dump(), "metadata": {"order": "1"}})
+    with pytest.raises(TypeError):
+        tagged.metadata["order"] = "2"  # type: ignore[index]
+    assert hash(tagged) == hash(ShipmentRequest.model_validate_json(tagged.model_dump_json()))
 
 
 def test_quote_result_invariants() -> None:

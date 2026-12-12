@@ -21,6 +21,8 @@ The project is pre-alpha: public APIs may change between releases.
   now `ProviderProtocolError(code="invalid_webhook_data")`).
 - The `fake` backend now rejects buying a shipment that is already purchased (`already_purchased`), like
   real providers. It used to accept a second purchase through another quote and overwrite the first one.
+- `ShipmentRequest.metadata` and `RateQuote.upstream_context` are now read-only like the rest of these
+  frozen models, which also makes requests and quotes hashable.
 
 ## 0.1.0a1 (2026-12-11)
 

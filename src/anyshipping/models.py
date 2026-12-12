@@ -15,7 +15,7 @@ import re
 from collections.abc import Mapping
 from datetime import UTC, date, datetime
 from decimal import Decimal
-from typing import Annotated, Literal, Self
+from typing import Annotated, Literal, NoReturn, Self
 
 from pydantic import (
     AfterValidator,
@@ -124,7 +124,28 @@ def _provider_name(value: str) -> str:
     return value
 
 
+class _ReadOnlyDict(dict[str, str]):
+    """Read-only, hashable ``dict`` for the mapping fields of frozen models.
+
+    A ``dict`` subclass (rather than a ``MappingProxyType``) so that Pydantic serializes it as-is.
+    """
+
+    __slots__ = ()
+
+    def _read_only(self, *args: object, **kwargs: object) -> NoReturn:
+        raise TypeError("this mapping is read-only")
+
+    __setitem__ = __delitem__ = __ior__ = clear = pop = popitem = setdefault = update = _read_only
+
+    def __hash__(self) -> int:  # type: ignore[override]
+        return hash(frozenset(self.items()))
+
+    def __reduce__(self) -> tuple[type[_ReadOnlyDict], tuple[dict[str, str]]]:
+        return type(self), (dict(self),)
+
+
 Text = Annotated[str, AfterValidator(_text)]
+ReadOnlyMapping = Annotated[Mapping[str, str], AfterValidator(_ReadOnlyDict)]
 CountryCode = Annotated[str, BeforeValidator(_upper_ascii), AfterValidator(_country)]
 CurrencyCode = Annotated[str, BeforeValidator(_upper_ascii), AfterValidator(_currency)]
 Identifier = Annotated[str, AfterValidator(_identifier)]
@@ -347,7 +368,7 @@ class ShipmentRequest(_Model):
     service_preferences: ServicePreferences = ServicePreferences()
     authorization_reference: Text | None = None
     """Host-owned reference to the authorization/consent for this shipment (opaque)."""
-    metadata: Mapping[str, str] = Field(default_factory=dict)
+    metadata: ReadOnlyMapping = Field(default_factory=dict)
     """Host bookkeeping; excluded from :meth:`fingerprint` and never sent to providers."""
 
     @property
@@ -404,7 +425,7 @@ class RateQuote(_Model):
     account: Identifier
     environment: Environment
     request_fingerprint: str
-    upstream_context: Mapping[str, str] = Field(default_factory=dict)
+    upstream_context: ReadOnlyMapping = Field(default_factory=dict)
     """Opaque upstream purchase context (e.g. shipment id + rate id). Adapter-private."""
     carrier: str | None = None
     service: str | None = None
