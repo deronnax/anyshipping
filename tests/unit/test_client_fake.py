@@ -12,12 +12,14 @@ from anyshipping import (
     Environment,
     InvalidRequest,
     Operation,
+    ProviderProtocolError,
     ProviderRejectedRequest,
     PurchaseOutcomeUnknown,
     PurchaseStatus,
     QuoteExpired,
     QuoteMismatch,
     QuoteOutcome,
+    QuoteResult,
     RefundStatus,
     ServicePreferences,
     ShipmentStatus,
@@ -295,3 +297,29 @@ async def test_cancellation_propagates_and_client_stays_usable() -> None:
     assert (await c.aquote(req)).quotes
     async with c:
         pass
+
+
+async def test_results_bound_to_another_identity_or_request_are_refused(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The facade does not trust a (buggy) backend to bind its results correctly."""
+    c = client()
+    req = domestic_request()
+    quote = c.quote(req).quotes[0]
+    for tampered, code in (
+        ({"account": "someone-else"}, "backend_identity_violation"),
+        ({"request_fingerprint": "sha256:other"}, "backend_binding_violation"),
+    ):
+        bad = QuoteResult(outcome=QuoteOutcome.QUOTED, quotes=(quote.model_copy(update=tampered),))
+        monkeypatch.setattr(c.backend, "quote", lambda request, bad=bad: bad)
+        with pytest.raises(ProviderProtocolError) as info:
+            c.quote(req)
+        assert info.value.code == code
+    purchase = c.purchase(req, quote, idempotency_key="intent-0001")
+    foreign = purchase.model_copy(
+        update={"ref": purchase.ref.model_copy(update={"account": "someone-else"})}
+    )
+    monkeypatch.setattr(c.backend, "get_purchase", lambda ref: foreign)
+    with pytest.raises(ProviderProtocolError) as info:
+        c.get_purchase(purchase.ref)
+    assert info.value.code == "backend_identity_violation"

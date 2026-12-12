@@ -319,6 +319,30 @@ async def test_purchase_rate_mismatch_needs_review(mode: str) -> None:
     assert {w.code for w in p.warnings} == {"selected_rate_mismatch"}
 
 
+def test_purchase_maps_forms_to_documents() -> None:
+    from tests.support.http_mock import load_fixture
+
+    body = load_fixture("easypost", "shipment_buy")["body"]
+    body["forms"] = [  # shape observed in EasyPost test mode (see provider doc)
+        {"form_type": "commercial_invoice", "form_url": "https://files.example.invalid/ci.pdf"},
+        {"form_type": "label_qr_code", "form_url": "https://files.example.invalid/qr.png"},
+    ]
+    r = easypost_router()
+    r.routes[1] = Route(
+        "POST",
+        r"/v2/shipments/[^/]+/buy",
+        Operation.PURCHASE,
+        fx("easypost", "shipment_buy", body=body),
+    )
+    c = client(r)
+    req = international_request()
+    p = c.purchase(req, c.quote(req).quotes[0], idempotency_key="intent-0001")
+    assert [(d.type, d.description) for d in p.documents if d.type is not DocumentType.LABEL] == [
+        (DocumentType.INVOICE, "commercial_invoice"),
+        (DocumentType.OTHER, "label_qr_code"),
+    ]
+
+
 @MODES
 @pytest.mark.parametrize("failure", ["timeout", 502, "not_json", "invalid_data"])
 async def test_ambiguous_purchase_is_not_retried(mode: str, failure: Any) -> None:
