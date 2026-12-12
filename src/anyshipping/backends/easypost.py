@@ -1,8 +1,8 @@
 """EasyPost adapter (raw HTTPX, sans-I/O flows; sync and native async).
 
 API: ``https://api.easypost.com/v2`` (see ``docs/providers/easypost.md`` for sources, mapping,
-assumptions and what was verified). Offline-tested against synthetic, documented-shape fixtures
-only; never exercised against a live account by this project.
+assumptions and what was verified). Tested offline against synthetic, documented-shape fixtures and
+validated against EasyPost test mode; never used with a production key by this project.
 """
 
 from __future__ import annotations

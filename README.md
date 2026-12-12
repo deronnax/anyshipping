@@ -65,6 +65,8 @@ with ShippingClient.from_dsn("fake://default") as shipping:
     try:
         purchase = shipping.purchase(request, quote, idempotency_key="order-1001-label-1")
     except PurchaseOutcomeUnknown as exc:
+        if exc.reconciliation_ref is None:  # the provider gave no reference (e.g. Shippo timeout):
+            raise                           # escalate to manual review, never retry blindly
         purchase = shipping.get_purchase(exc.reconciliation_ref)  # reconcile; never retry blindly
     print(purchase.status, purchase.documents[0].media_type)    # fake label = test artifact
 
@@ -81,6 +83,11 @@ async def main() -> None:                                   # same API, async fl
 asyncio.run(main())
 ```
 <!-- quickstart:end -->
+
+A quote is bound to the exact request through `request.fingerprint()`, which hashes every field except
+`metadata`, decimals included as written (`12.5` and `12.50` differ). Store the request as JSON
+(`request.model_dump_json()`) between quoting and purchasing: rebuilding it from database columns that
+normalize decimals produces another fingerprint, and the purchase is refused with `QuoteMismatch`.
 
 ## DSN and settings
 

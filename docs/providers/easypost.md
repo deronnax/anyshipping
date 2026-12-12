@@ -142,7 +142,8 @@ Run of `tests/integration/test_easypost_sandbox.py`: 5 passed, 3 test-mode label
 
 - `tests/providers/test_easypost.py` and the conformance suite (sync and async).
 - Fixtures in `tests/fixtures/easypost/` are **synthetic**, authored after the documented shapes. Negative
-  fixtures cover 401, 422 with mixed `errors[]`, an error inside a 2xx, and a production-mode response.
+  fixtures cover 403 `APIKEY.INACTIVE`, 422 with mixed `errors[]`, an error inside a 2xx, and a
+  production-mode response.
 - Sandbox validation ran on 2026-12-11 (see "Sandbox findings").
 
 ### Sandbox validation (opt-in, test mode only)
