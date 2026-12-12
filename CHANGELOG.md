@@ -14,6 +14,8 @@ The project is pre-alpha: public APIs may change between releases.
 - `customs_from_karrio` / `request_from_karrio` with `commodity_values="line_total"` now refuse a line
   total that does not divide exactly by the quantity. It used to produce a rounded unit value, so the
   declared total changed (10.00 for 3 items was declared as 9.999…).
+- Sync mode now enforces `total_timeout` while a response body is being read; a slowly streamed body
+  could keep an operation running well past it.
 
 ## 0.1.0a1 (2026-12-11)
 

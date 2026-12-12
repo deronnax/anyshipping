@@ -137,7 +137,8 @@ class HttpSettings(BackendSettings):
     write_timeout: float = Field(default=30.0, gt=0, le=300)
     pool_timeout: float = Field(default=5.0, gt=0, le=60)
     total_timeout: float = Field(default=60.0, gt=0, le=600)
-    """Upper bound for a whole operation, including safe read retries."""
+    """Upper bound for a whole operation, including safe read retries. In sync mode it is checked
+    between network reads, so a single blocked read can overrun it by at most one read timeout."""
     max_read_attempts: int = Field(default=3, ge=1, le=5)
     """Attempts for documented safe reads only. Mutations are attempted exactly once."""
     max_response_bytes: int = Field(default=5_000_000, gt=0, le=50_000_000)

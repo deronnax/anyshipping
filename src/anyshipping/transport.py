@@ -363,7 +363,9 @@ class SyncTransport:
             resp: HttpResponse | None = None
             error: ShippingError | None = None
             try:
-                resp = self._once(req, url, headers, body, core.timeout(remaining))
+                resp = self._once(
+                    req, url, headers, body, core.timeout(remaining), deadline=deadline
+                )
                 core.log(req, resp.status, attempt, started)
             except _NOT_SENT as exc:
                 core.log(req, type(exc).__name__, attempt, started)
@@ -388,6 +390,8 @@ class SyncTransport:
         headers: dict[str, str],
         body: bytes | None,
         timeout: httpx.Timeout,
+        *,
+        deadline: float,
     ) -> HttpResponse:
         limit = self._core.settings.max_response_bytes
         with self._get_client().stream(
@@ -402,6 +406,10 @@ class SyncTransport:
             chunks: list[bytes] = []
             size = 0
             for chunk in response.iter_bytes():
+                # httpx timeouts apply per network read: enforce the total deadline between reads
+                # (the async transport gets the same bound from asyncio.timeout).
+                if self._core.monotonic() > deadline:
+                    raise self._core.ambiguous(req, "deadline_exceeded")
                 size += len(chunk)
                 if size > limit:
                     raise self._core.unreadable(req, "response_too_large")

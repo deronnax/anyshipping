@@ -252,6 +252,21 @@ async def test_unreadable_mutation_response_is_unknown_outcome(
     assert info.value.code == code
 
 
+def test_sync_deadline_applies_while_reading_the_body() -> None:
+    t = FakeTime()
+
+    class SlowBody(httpx.SyncByteStream):
+        def __iter__(self):  # type: ignore[no-untyped-def]
+            for _ in range(3):
+                t.now += 1  # each network read takes one second
+                yield b"x"
+
+    tr, _ = make(lambda request: httpx.Response(200, stream=SlowBody()), "sync", t)
+    with pytest.raises(OperationOutcomeUnknown) as info:
+        tr.send(BUY, t.now + 1.5)
+    assert info.value.code == "deadline_exceeded"
+
+
 async def test_flow_driving_and_exception_injection() -> None:
     def flow():  # type: ignore[no-untyped-def]
         try:
