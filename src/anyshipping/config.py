@@ -137,8 +137,10 @@ class HttpSettings(BackendSettings):
     write_timeout: float = Field(default=30.0, gt=0, le=300)
     pool_timeout: float = Field(default=5.0, gt=0, le=60)
     total_timeout: float = Field(default=60.0, gt=0, le=600)
-    """Upper bound for a whole operation, including safe read retries. In sync mode it is checked
-    between network reads, so a single blocked read can overrun it by at most one read timeout."""
+    """Upper bound for a whole operation, including safe read retries. In sync mode httpx applies
+    timeouts per network read, so the deadline is checked when the headers arrive, between body
+    reads and at the end of the body: an answer completed late is never accepted, but a server that
+    keeps each read under ``read_timeout`` can delay the (failing) return past the deadline."""
     max_read_attempts: int = Field(default=3, ge=1, le=5)
     """Attempts for documented safe reads only. Mutations are attempted exactly once."""
     max_response_bytes: int = Field(default=5_000_000, gt=0, le=50_000_000)

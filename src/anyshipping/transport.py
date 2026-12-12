@@ -394,7 +394,17 @@ class SyncTransport:
         *,
         deadline: float,
     ) -> HttpResponse:
-        limit = self._core.settings.max_response_bytes
+        core = self._core
+        limit = core.settings.max_response_bytes
+
+        def check_deadline() -> None:
+            # httpx timeouts apply per network read, so a slow server can keep a sync call alive
+            # past the total deadline. Check it once the headers are in, between body reads and at
+            # the end of the body: an answer completed late is never accepted (for a mutation it is
+            # an unknown outcome), as in async mode where asyncio.timeout cancels the call.
+            if core.monotonic() > deadline:
+                raise core.ambiguous(req, "deadline_exceeded")
+
         with self._get_client().stream(
             req.method,
             url,
@@ -404,18 +414,17 @@ class SyncTransport:
             timeout=timeout,
             follow_redirects=False,
         ) as response:
+            check_deadline()
             chunks: list[bytes] = []
             size = 0
             for chunk in response.iter_bytes():
-                # httpx timeouts apply per network read: enforce the total deadline between reads
-                # (the async transport gets the same bound from asyncio.timeout).
-                if self._core.monotonic() > deadline:
-                    raise self._core.ambiguous(req, "deadline_exceeded")
+                check_deadline()
                 size += len(chunk)
                 if size > limit:
-                    raise self._core.unreadable(req, "response_too_large")
+                    raise core.unreadable(req, "response_too_large")
                 chunks.append(chunk)
-            return self._core.to_response(response.status_code, response.headers, b"".join(chunks))
+            check_deadline()
+            return core.to_response(response.status_code, response.headers, b"".join(chunks))
 
     def close(self) -> None:
         if self._owns_client and self._client is not None:

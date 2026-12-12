@@ -268,6 +268,21 @@ def test_sync_deadline_applies_while_reading_the_body() -> None:
         tr.send(BUY, t.now + 1.5)
     assert info.value.code == "deadline_exceeded"
 
+    def slow_headers(request: httpx.Request) -> httpx.Response:
+        t.now += 12  # headers trickle in, then an empty body
+        return httpx.Response(204)
+
+    class LateEnd(httpx.SyncByteStream):
+        def __iter__(self):  # type: ignore[no-untyped-def]
+            yield b"x"
+            t.now += 12  # the read that ends the body is slow
+
+    for handler in (slow_headers, lambda request: httpx.Response(200, stream=LateEnd())):
+        tr, _ = make(handler, "sync", t)
+        with pytest.raises(OperationOutcomeUnknown) as info:
+            tr.send(BUY, t.now + 5)
+        assert info.value.code == "deadline_exceeded"
+
 
 async def test_flow_driving_and_exception_injection() -> None:
     def flow():  # type: ignore[no-untyped-def]

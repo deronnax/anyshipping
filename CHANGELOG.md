@@ -19,6 +19,9 @@ The project is pre-alpha: public APIs may change between releases.
 - A refund answer is matched to the requested label (EasyPost shipment `id`, Shippo `transaction`). An
   answer about another object raises `OperationOutcomeUnknown` instead of reporting its status for the
   requested one.
+- Sync transport: the total deadline is also checked when the response headers arrive and at the end of the
+  body, so a late answer (slow headers, empty body) is no longer accepted past `total_timeout`. For a
+  mutation it is an unknown outcome, as in async mode.
 
 ## 0.1.0a2 (2026-12-12)
 
