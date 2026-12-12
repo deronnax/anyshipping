@@ -11,6 +11,11 @@ The project is pre-alpha: public APIs may change between releases.
   (`SHIPMENT.PURCHASE.IN_PROGRESS`, `SHIPMENT.POSTAGE.EXISTS`, `SHIPMENT.POSTAGE.NO_RESPONSE`,
   `SHIPMENT.POSTAGE.TIMED_OUT`) raise `PurchaseOutcomeUnknown` with the shipment reference instead of a
   definitive rejection. `REFUND.NO_RESPONSE` does the same for refunds.
+- The credential mode is now checked before anything paid is sent, not only on responses. Shippo refuses a
+  token whose documented prefix (`shippo_test_` / `shippo_live_`) does not match the DSN mode when the
+  client is built (`ConfigurationError(code="credential_mode_mismatch")`). EasyPost, which documents no
+  key format, reads the shipment (`GET /shipments/{id}`) and checks its `mode` before every purchase and
+  refund.
 
 ## 0.1.0a2 (2026-12-12)
 

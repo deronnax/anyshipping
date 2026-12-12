@@ -129,7 +129,8 @@ _LABEL_URLS = (
 
 class EasyPostSettings(HttpSettings):
     api_key: SecretStr
-    """Test or production API key; must match the DSN mode (checked on every response)."""
+    """Test or production API key; must match the DSN mode (checked on every response, and before
+    every purchase or refund)."""
 
 
 class EasyPostBackend(HttpShippingBackend):
@@ -573,6 +574,7 @@ class EasyPostBackend(HttpShippingBackend):
                 reconciliation_ref=ref,
             )
 
+        yield from self._verify_mode(shipment_id, Operation.PURCHASE)
         # EasyPost documents no idempotency mechanism: the key is NOT sent (see provider doc).
         try:
             resp = yield HttpRequest(
@@ -595,6 +597,29 @@ class EasyPostBackend(HttpShippingBackend):
             raise unknown(unprocessable_code(exc), resp.request_id) from None
         except ProviderError as exc:  # an error object inside a success envelope
             raise _settle(exc, _PURCHASE_UNSETTLED, unknown) from None
+
+    def _verify_mode(self, shipment_id: str, operation: Operation) -> Flow[None]:
+        """Read the shipment before paying: its ``mode`` proves the key matches the DSN.
+
+        EasyPost documents no key format, so the credential mode cannot be checked offline. This
+        free, retried read fails closed (``environment_mismatch``, or the shipment is not visible
+        to this key) before any purchase or refund is sent.
+        """
+        resp = yield HttpRequest(
+            "GET",
+            f"/shipments/{path_segment(shipment_id)}",
+            operation,
+            safe_read=True,
+            mutating=False,
+        )
+        if self._ok(resp, operation).get("id") != shipment_id:
+            raise ProviderProtocolError(
+                "response refers to another shipment",
+                provider=_PROVIDER,
+                operation=operation,
+                code="unexpected_shape",
+                request_id=resp.request_id,
+            )
 
     def get_purchase_flow(self, ref: ProviderRef) -> Flow[PurchaseResult]:
         if ref.resource != "shipment":
@@ -634,6 +659,7 @@ class EasyPostBackend(HttpShippingBackend):
                 reconciliation_ref=ref,
             )
 
+        yield from self._verify_mode(ref.external_id, Operation.REFUND)
         try:
             resp = yield HttpRequest(
                 "POST",

@@ -22,7 +22,10 @@ synthetic fixtures. It has never been run against Shippo.
 
 - Base URL `https://api.goshippo.com`.
 - Headers:
-  - `Authorization: ShippoToken <token>`; tokens start with `shippo_test_` or `shippo_live_`;
+  - `Authorization: ShippoToken <token>`; tokens start with `shippo_test_` or `shippo_live_`
+    (<https://docs.goshippo.com/guides/authentication>). The prefix must match the DSN mode: otherwise the
+    client is refused at construction (`ConfigurationError(code="credential_mode_mismatch")`), before any
+    request;
   - `SHIPPO-API-VERSION: 2018-02-08` (spec `info.version`).
 - Objects carry `"test": true|false`, checked against the DSN mode.
 - `POST /shipments/` with `address_from`, `address_to`, `parcels[]` and `async: false`:

@@ -160,6 +160,34 @@ async def test_environment_mismatch_fails_closed(mode: str) -> None:
 
 
 @MODES
+async def test_key_of_another_mode_is_caught_before_paying(mode: str) -> None:
+    r = easypost_router()
+    c = client(r)
+    req = international_request()
+    quote = c.quote(req).quotes[0]
+    # The key is now a production one: EasyPost shows the shipment in production mode.
+    r.routes[3] = Route(
+        "GET",
+        r"/v2/shipments/[^/]+",
+        Operation.GET_PURCHASE,
+        fx("easypost", "shipment_create_production_mode"),
+    )
+    with pytest.raises(ProviderProtocolError) as info:
+        await call(c, mode, "purchase", req, quote, idempotency_key="intent-0001")
+    assert info.value.code == "environment_mismatch"
+    ref = ProviderRef(
+        provider="easypost",
+        account="warehouse",
+        environment="test",
+        resource="shipment",
+        external_id="shp_synthetic_1",
+    )
+    with pytest.raises(ProviderProtocolError):
+        await call(c, mode, "refund", ref, idempotency_key="refund-0001")
+    assert r.calls[Operation.PURCHASE] == r.calls[Operation.REFUND] == 0
+
+
+@MODES
 @pytest.mark.parametrize(
     ("fixture", "exc", "code"),
     [
@@ -278,9 +306,10 @@ async def test_purchase_maps_label_and_tracking(mode: str) -> None:
     req = international_request()
     quote = (await call(c, mode, "quote", req)).quotes[0]
     p = await call(c, mode, "purchase", req, quote, idempotency_key="intent-0001")
-    buy = router.requests[1]
+    check, buy = router.requests[1:]
+    assert (check.method, check.url.path) == ("GET", "/v2/shipments/shp_synthetic_1")
     assert buy.url.path == "/v2/shipments/shp_synthetic_1/buy"
-    assert router.json_body(1) == {"rate": {"id": "rate_synthetic_1"}}
+    assert router.json_body(2) == {"rate": {"id": "rate_synthetic_1"}}
     assert "idempotency-key" not in buy.headers  # not documented by EasyPost: not sent
     assert p.status is PurchaseStatus.PURCHASED
     assert p.ref == ProviderRef(
@@ -491,7 +520,10 @@ async def test_refund(mode: str) -> None:
     )
     result = await call(client(r), mode, "refund", ref, idempotency_key="refund-0001")
     assert result.status is RefundStatus.PENDING and result.provider_status == "submitted"
-    assert r.requests[0].url.path == "/v2/shipments/shp_synthetic_1/refund"
+    assert [q.url.path for q in r.requests] == [
+        "/v2/shipments/shp_synthetic_1",  # credential mode checked first
+        "/v2/shipments/shp_synthetic_1/refund",
+    ]
     r.routes[2] = Route(
         "POST", r"/v2/shipments/[^/]+/refund", Operation.REFUND, lambda req: httpx.Response(504)
     )

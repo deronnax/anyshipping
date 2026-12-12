@@ -21,15 +21,19 @@ It has never been used with a production key. Remaining open items are listed be
   maps DSN `mode=test` to `test` and `mode=live` to `production`. **Any response whose `mode` differs from the
   configured environment raises `ProviderProtocolError(code="environment_mismatch")`**, so a production key
   behind a test DSN fails closed.
+- EasyPost documents no key format (no test/production prefix), so the key's mode cannot be checked
+  offline. **Before every purchase and refund, the adapter reads the shipment (`GET /shipments/{id}`, a free,
+  retried read) and checks its `mode`.** A key of the other mode gets `environment_mismatch`, or cannot see
+  the shipment, before anything paid is sent.
 
 ## Operations
 
 | Operation | HTTP | Notes |
 | --- | --- | --- |
 | `quote` / `aquote` | `POST /shipments` | Creates a **non-purchased Shipment object** upstream. It is not side-effect-free, and no free-of-charge or validity period is documented. Never retried. |
-| `purchase` / `apurchase` | `POST /shipments/{id}/buy` with `{"rate": {"id": "<rate_id>"}}` | Attempted exactly once. |
+| `purchase` / `apurchase` | `GET /shipments/{id}` (mode check), then `POST /shipments/{id}/buy` with `{"rate": {"id": "<rate_id>"}}` | The purchase is attempted exactly once. |
 | `get_purchase` / `aget_purchase` | `GET /shipments/{id}` | Documented safe read with bounded retries. This is the reconciliation method. |
-| `refund` / `arefund` | `POST /shipments/{id}/refund` | Route from the official SDK. Not a guaranteed reversal of a charge. |
+| `refund` / `arefund` | `GET /shipments/{id}` (mode check), then `POST /shipments/{id}/refund` | Route from the official SDK. Not a guaranteed reversal of a charge. |
 | documents download | — | `UNSUPPORTED`: label hosts are not documented, so nothing is fetched. Locators are returned instead. |
 | multi-parcel, pickup, address verification | — | `UNSUPPORTED`. A multi-parcel request raises `InvalidRequest(code="multi_parcel_unsupported")`. |
 

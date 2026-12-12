@@ -29,6 +29,7 @@ from anyshipping.capabilities import Capabilities
 from anyshipping.config import BackendSettings, HttpSettings
 from anyshipping.enums import (
     DocumentType,
+    Environment,
     IssueSource,
     Knowledge,
     Operation,
@@ -38,6 +39,7 @@ from anyshipping.enums import (
     Severity,
 )
 from anyshipping.errors import (
+    ConfigurationError,
     InvalidRequest,
     OperationOutcomeUnknown,
     ProviderAuthenticationError,
@@ -99,9 +101,12 @@ def _label_media_type(file_type: str | None) -> str:
     return "application/octet-stream"
 
 
+_TOKEN_PREFIX = {Environment.TEST: "shippo_test_", Environment.LIVE: "shippo_live_"}
+
+
 class ShippoSettings(HttpSettings):
     api_token: SecretStr
-    """``shippo_test_...`` or ``shippo_live_...`` token; must match the DSN mode."""
+    """``shippo_test_...`` or ``shippo_live_...`` token; must match the DSN mode (checked first)."""
 
 
 class ShippoBackend(HttpShippingBackend):
@@ -122,6 +127,18 @@ class ShippoBackend(HttpShippingBackend):
             Operation.ADDRESS_VALIDATION: Knowledge.UNSUPPORTED,
         }
     )
+
+    def setup(self) -> None:
+        # Documented token prefixes prove the credential mode before any request is sent, so a live
+        # token behind a test DSN (or the reverse) never reaches a paid endpoint.
+        assert isinstance(self.settings, ShippoSettings)  # noqa: S101 - enforced by registry
+        prefix = _TOKEN_PREFIX[self.identity.environment]
+        if not self.settings.api_token.get_secret_value().startswith(prefix):
+            raise ConfigurationError(
+                f"api_token does not match the DSN mode (expected a '{prefix}...' token)",
+                code="credential_mode_mismatch",
+                provider=_PROVIDER,
+            )
 
     def auth_headers(self) -> Mapping[str, str]:
         assert isinstance(self.settings, ShippoSettings)  # noqa: S101 - enforced by registry

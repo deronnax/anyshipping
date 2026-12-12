@@ -13,6 +13,7 @@ import httpx  # noqa: E402
 
 from anyshipping import (  # noqa: E402
     Address,
+    ConfigurationError,
     InvalidRequest,
     Operation,
     ProviderAuthenticationError,
@@ -317,6 +318,26 @@ async def test_refund(mode: str) -> None:
 
     with pytest.raises(OperationOutcomeUnknown):
         await call(client(r), mode, "refund", ref, idempotency_key="refund-0001")
+
+
+def test_token_of_another_mode_is_refused_before_any_request() -> None:
+    r = shippo_router()
+    sync, asyncc = r.clients()
+    for dsn, token in (
+        ("shippo://shop?mode=test", "shippo_live_synthetic"),
+        ("shippo://shop?mode=live", TOKEN),
+        ("shippo://shop?mode=test", "synthetic-without-prefix"),
+    ):
+        with pytest.raises(ConfigurationError) as info:
+            ShippingClient.from_dsn(
+                dsn,
+                options={"api_token": token},
+                allow_live=True,
+                http_client=sync,
+                async_http_client=asyncc,
+            )
+        assert info.value.code == "credential_mode_mismatch" and token not in str(info.value)
+    assert r.requests == []
 
 
 async def test_missing_context() -> None:
