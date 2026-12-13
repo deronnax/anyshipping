@@ -70,7 +70,7 @@ intersphinx_mapping = {
 html_theme = "furo"
 html_title = f"anyshipping {release}"
 html_theme_options = {
-    "source_repository": "https://github.com/deronnax/django-anyshipping",
+    "source_repository": "https://github.com/deronnax/anyshipping",
     "source_branch": "main",
     "source_directory": "docs/",
 }

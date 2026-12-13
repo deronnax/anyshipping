@@ -33,6 +33,8 @@ The project is pre-alpha: public APIs may change between releases.
 
 ### Changed
 
+- The repository moved to <https://github.com/deronnax/anyshipping> (the old URL redirects) and the
+  documentation to <https://anyshipping.readthedocs.io/>.
 - Shippo: the `idempotency_key` is sent as the transaction `metadata` so a label can be traced back to its
   intent; a key longer than the documented 100 characters raises `InvalidRequest` before any request.
 - README: new "Idempotency is the host's job" section. Providers do not deduplicate purchases, so the host

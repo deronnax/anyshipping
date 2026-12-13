@@ -7,7 +7,7 @@ retrieve documents, and follow shipment status, using either **sync or async** A
 
 > Status: **alpha** (`0.1.0a1`); public APIs may still change. Only the EasyPost adapter has been validated
 > against a provider (EasyPost test mode); see
-> [Known limitations](https://django-anyshipping.readthedocs.io/en/latest/limitations.html).
+> [Known limitations](https://anyshipping.readthedocs.io/en/latest/limitations.html).
 
 - Framework-independent core: Pydantic v2 models, `Decimal` money, grams/millimetres, typed errors.
 - Sync **and native async** (`quote` / `aquote`, …). Each provider is implemented once, as sans-I/O flows
@@ -19,9 +19,9 @@ retrieve documents, and follow shipment status, using either **sync or async** A
   - tracking: `fake` and `ship24` (read-only).
 - Plugins through standard entry points, plus a reusable conformance suite for plugin authors.
 - Migration helpers for **Karrio** users
-  ([guide](https://django-anyshipping.readthedocs.io/en/latest/migrating-from-karrio.html)).
+  ([guide](https://anyshipping.readthedocs.io/en/latest/migrating-from-karrio.html)).
 
-**Documentation: <https://django-anyshipping.readthedocs.io/en/latest/>**
+**Documentation: <https://anyshipping.readthedocs.io/en/latest/>**
 
 ## Install
 
@@ -111,26 +111,26 @@ Static capabilities say what an adapter *implements*, never what a given shipmen
 ## Documentation
 
 The full documentation is on Read the Docs. Read
-[Errors and lifecycles](https://django-anyshipping.readthedocs.io/en/latest/errors.html) and
-[Idempotency and reconciliation](https://django-anyshipping.readthedocs.io/en/latest/idempotency.html)
+[Errors and lifecycles](https://anyshipping.readthedocs.io/en/latest/errors.html) and
+[Idempotency and reconciliation](https://anyshipping.readthedocs.io/en/latest/idempotency.html)
 before buying anything: providers do not deduplicate purchases, so **idempotency is the host's job**.
 
-- [DSN and settings](https://django-anyshipping.readthedocs.io/en/latest/configuration.html)
-- [Django](https://django-anyshipping.readthedocs.io/en/latest/django.html): settings, clients, system checks,
+- [DSN and settings](https://anyshipping.readthedocs.io/en/latest/configuration.html)
+- [Django](https://anyshipping.readthedocs.io/en/latest/django.html): settings, clients, system checks,
   Django Tasks
-- [Tracking webhooks](https://django-anyshipping.readthedocs.io/en/latest/webhooks.html) (Ship24)
-- [Writing a plugin](https://django-anyshipping.readthedocs.io/en/latest/plugins.html)
-- Providers: [EasyPost](https://django-anyshipping.readthedocs.io/en/latest/providers/easypost.html),
-  [Shippo](https://django-anyshipping.readthedocs.io/en/latest/providers/shippo.html),
-  [Ship24](https://django-anyshipping.readthedocs.io/en/latest/providers/ship24.html)
-- [Limitations and responsibilities](https://django-anyshipping.readthedocs.io/en/latest/limitations.html)
-- [API reference](https://django-anyshipping.readthedocs.io/en/latest/reference/index.html)
-- [Development and tests](https://django-anyshipping.readthedocs.io/en/latest/development.html)
+- [Tracking webhooks](https://anyshipping.readthedocs.io/en/latest/webhooks.html) (Ship24)
+- [Writing a plugin](https://anyshipping.readthedocs.io/en/latest/plugins.html)
+- Providers: [EasyPost](https://anyshipping.readthedocs.io/en/latest/providers/easypost.html),
+  [Shippo](https://anyshipping.readthedocs.io/en/latest/providers/shippo.html),
+  [Ship24](https://anyshipping.readthedocs.io/en/latest/providers/ship24.html)
+- [Limitations and responsibilities](https://anyshipping.readthedocs.io/en/latest/limitations.html)
+- [API reference](https://anyshipping.readthedocs.io/en/latest/reference/index.html)
+- [Development and tests](https://anyshipping.readthedocs.io/en/latest/development.html)
 
 ## Releases
 
-See the [changelog](https://django-anyshipping.readthedocs.io/en/latest/changelog.html) and the
-[release process](https://django-anyshipping.readthedocs.io/en/latest/releasing.html).
+See the [changelog](https://anyshipping.readthedocs.io/en/latest/changelog.html) and the
+[release process](https://anyshipping.readthedocs.io/en/latest/releasing.html).
 
 ## License
 
