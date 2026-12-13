@@ -53,7 +53,7 @@ wheels = [
 
 [[package]]
 name = "anyshipping"
-version = "0.1.0a3.dev0"
+version = "0.1.0a3"
 source = { editable = "." }
 dependencies = [
     { name = "pydantic" },

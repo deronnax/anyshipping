@@ -3,7 +3,10 @@
 All notable changes are listed here. Versions follow [PEP 440](https://peps.python.org/pep-0440/).
 The project is pre-alpha: public APIs may change between releases.
 
-## Unreleased
+## 0.1.0a3 (2026-12-13)
+
+A ready-made Django view for tracking webhooks, a documentation site, and more fixes around paid
+operations whose outcome is unclear.
 
 ### Fixed
 
@@ -28,8 +31,9 @@ The project is pre-alpha: public APIs may change between releases.
 - Karrio conversion with `commodity_values="line_total"`: the value split is checked with exact arithmetic
   (1 / 6 was accepted), and a line weight that does not divide into whole grams per unit is refused instead
   of being rounded up per unit (300 items weighing 100 g in total became 300 g).
-- README: the Ship24 Django webhook view answers Ship24's `HEAD` URL validation with `200` (it used
-  `@require_POST`, so the URL could not be saved). The test now runs the documented snippet itself.
+- The Ship24 Django webhook view shown in the 0.1.0a2 README used `@require_POST`, so Ship24's `HEAD` URL
+  validation failed and the URL could not be saved. It is replaced by the ready-made view (see Added),
+  which answers `HEAD` with `200`.
 
 ### Changed
 
@@ -37,8 +41,8 @@ The project is pre-alpha: public APIs may change between releases.
   documentation to <https://anyshipping.readthedocs.io/>.
 - Shippo: the `idempotency_key` is sent as the transaction `metadata` so a label can be traced back to its
   intent; a key longer than the documented 100 characters raises `InvalidRequest` before any request.
-- README: new "Idempotency is the host's job" section. Providers do not deduplicate purchases, so the host
-  must reserve each intent durably and atomically before the paid call.
+- New "Idempotency and reconciliation" page: idempotency is the host's job. Providers do not deduplicate
+  purchases, so the host must reserve each intent durably and atomically before the paid call.
 - The README is now a short overview (install, quickstart, supported operations) that links to the
   documentation site. Its other sections moved there.
 
