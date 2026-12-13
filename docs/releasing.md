@@ -11,7 +11,7 @@ default.
    - the distribution name `anyshipping` (confirmed on 2026-12-11; it was free on PyPI and TestPyPI);
    - the licence: MIT (confirmed).
 2. **PyPI**: on <https://pypi.org/manage/account/publishing/>, add a *pending publisher*:
-   - project `anyshipping`, owner `deronnax`, repository `django-anyshipping`;
+   - project `anyshipping`, owner `deronnax`, repository `anyshipping`;
    - workflow `release.yml`, environment `pypi`.
 3. **TestPyPI**: same on <https://test.pypi.org/manage/account/publishing/>, with environment `testpypi`.
 4. **GitHub**: the environments `testpypi` and `pypi` must exist, each with a required reviewer and a

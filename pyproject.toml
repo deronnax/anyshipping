@@ -31,11 +31,11 @@ classifiers = [
 dependencies = ["pydantic>=2.9,<3"]
 
 [project.urls]
-Homepage = "https://github.com/deronnax/django-anyshipping"
-Documentation = "https://django-anyshipping.readthedocs.io/"
-Repository = "https://github.com/deronnax/django-anyshipping"
-Issues = "https://github.com/deronnax/django-anyshipping/issues"
-Changelog = "https://github.com/deronnax/django-anyshipping/blob/main/CHANGELOG.md"
+Homepage = "https://github.com/deronnax/anyshipping"
+Documentation = "https://anyshipping.readthedocs.io/"
+Repository = "https://github.com/deronnax/anyshipping"
+Issues = "https://github.com/deronnax/anyshipping/issues"
+Changelog = "https://github.com/deronnax/anyshipping/blob/main/CHANGELOG.md"
 
 [project.optional-dependencies]
 http = ["httpx>=0.27,<1"]
