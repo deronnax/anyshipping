@@ -62,4 +62,6 @@ There is intentionally no purchase task. See
 
 ## Webhooks
 
-Receiving Ship24 tracking webhooks in a Django view is covered in [Tracking webhooks](webhooks.md).
+`anyshipping.contrib.django.urls` provides a ready-made view for inbound tracking webhooks. It authenticates
+each request, then sends one `tracking_update` signal per update; your receivers store them. See
+[Tracking webhooks](webhooks.md).

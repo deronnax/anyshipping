@@ -3,7 +3,8 @@
 ```text
 Host application (Django / FastAPI / CLI / workers)
         |                      \
-        v                       \ contrib.django: settings, checks, Tasks (read-only)
+        v                       \ contrib.django: settings, checks, Tasks (read-only),
+                                 \ webhook view + tracking_update signal
 ShippingClient / TrackingClient  (sync + async, generic invariants only)
         |
 registry (entry points) + DSN + typed settings + domain models (pure, no I/O)

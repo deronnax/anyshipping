@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from typing import Any
 
 import pytest
@@ -161,53 +162,138 @@ def test_tasks_module_requires_django_6() -> None:  # pragma: no cover - Django 
         import anyshipping.contrib.django.tasks  # noqa: F401
 
 
-def test_documented_webhook_view_with_django_request_headers() -> None:
-    """The documented Ship24 view (docs/webhooks.md), run as written (decorators included)."""
+WEBHOOK_SECRET = "ship24-synthetic-webhook-secret"
+SHIP24_TRACKING = {
+    "ship24": {
+        "DSN": "ship24://observability?mode=live",
+        "ALLOW_LIVE": True,
+        "OPTIONS": {"api_key": "ship24-synthetic-key", "webhook_secrets": [WEBHOOK_SECRET]},
+    },
+    "fake": {"DSN": "fake://default"},
+}
+
+
+@pytest.fixture
+def webhooks() -> Iterator[None]:
+    """Ship24 and fake tracking aliases, served under /hooks/ through the shipped URLconf."""
     require_optional("httpx")
+    with override_settings(
+        TRACKING_BACKENDS=SHIP24_TRACKING, ROOT_URLCONF="tests.support.django_urls"
+    ):
+        yield
+
+
+@pytest.fixture
+def received() -> Iterator[list[tuple[object, str, Any]]]:
+    """Connect a receiver to ``tracking_update`` for the duration of a test."""
+    from anyshipping.contrib.django.signals import tracking_update
+
+    calls: list[tuple[object, str, Any]] = []
+
+    def receiver(sender: object, *, alias: str, update: Any, **kwargs: Any) -> None:
+        calls.append((sender, alias, update))
+
+    tracking_update.connect(receiver)
+    yield calls
+    tracking_update.disconnect(receiver)
+
+
+def _webhook_body() -> str:
     import json
-    import re
-    from pathlib import Path
 
-    from django.test import RequestFactory
-
-    from anyshipping import ShipmentStatus
     from tests.support.http_mock import load_fixture
 
-    secret = "ship24-synthetic-webhook-secret"
-    stored: list[object] = []
-    page = (Path(__file__).parents[2] / "docs" / "webhooks.md").read_text(encoding="utf-8")
-    (snippet,) = (
-        block
-        for block in re.findall(r"```python\n(.*?)```", page, re.DOTALL)
-        if "def ship24_webhook" in block
-    )
-    namespace: dict[str, Any] = {"store_tracking_update": stored.append}
-    exec(snippet, namespace)  # noqa: S102 - the documented snippet itself
-    ship24_webhook = namespace["ship24_webhook"]
+    return json.dumps(load_fixture("ship24", "webhook_events")["body"])
 
-    body = json.dumps(load_fixture("ship24", "webhook_events")["body"])
-    factory = RequestFactory()
-    tracking = {
-        "default": {
-            "DSN": "ship24://observability?mode=live",
-            "ALLOW_LIVE": True,
-            "OPTIONS": {"api_key": "ship24-synthetic-key", "webhook_secrets": [secret]},
-        }
-    }
-    with override_settings(TRACKING_BACKENDS=tracking):
 
-        def post(content: str, auth: str | None) -> int:
-            extra = {"HTTP_AUTHORIZATION": auth} if auth is not None else {}
-            request = factory.post("/hooks/ship24", content, "application/json", **extra)
-            return int(ship24_webhook(request).status_code)
+def _post(url: str, content: str, auth: str | None = None) -> Any:
+    from django.test import Client
 
-        validation = ship24_webhook(factory.head("/hooks/ship24"))
-        assert (validation.status_code, validation.content) == (200, b"")
-        assert ship24_webhook(factory.get("/hooks/ship24")).status_code == 405
-        assert post(body, None) == 401
-        assert post(body, "Bearer wrong-secret") == 401
-        assert post("{", f"Bearer {secret}") == 400
-        assert stored == []
-        assert post(body, f"Bearer {secret}") == 204
-    (update,) = stored
-    assert update.status is ShipmentStatus.OUT_FOR_DELIVERY  # type: ignore[attr-defined]
+    extra = {"HTTP_AUTHORIZATION": auth} if auth is not None else {}
+    return Client().post(url, content, content_type="application/json", **extra)
+
+
+@pytest.mark.usefixtures("webhooks")
+def test_tracking_webhook_view_authenticates_then_sends_one_signal_per_update(
+    received: list[tuple[object, str, Any]],
+) -> None:
+    from django.test import Client
+    from django.urls import resolve, reverse
+
+    from anyshipping import ShipmentStatus
+    from anyshipping.contrib.django.views import TrackingWebhookView
+
+    url = reverse("anyshipping:tracking_webhook", kwargs={"alias": "ship24"})
+    assert url == "/hooks/tracking/ship24/"
+    assert getattr(resolve(url).func, "csrf_exempt", False)
+    validation = Client().head(url)  # Ship24 saves the URL only on 200 with no body
+    assert (validation.status_code, validation.content) == (200, b"")
+    assert Client().get(url).status_code == 405
+    assert _post(url, _webhook_body()).status_code == 401
+    assert _post(url, _webhook_body(), "Bearer wrong-secret").status_code == 401
+    assert _post(url, "{", f"Bearer {WEBHOOK_SECRET}").status_code == 400
+    assert received == []
+    assert _post(url, _webhook_body(), f"Bearer {WEBHOOK_SECRET}").status_code == 204
+    ((sender, alias, update),) = received
+    assert (sender, alias) == (TrackingWebhookView, "ship24")
+    assert update.status is ShipmentStatus.OUT_FOR_DELIVERY
+
+
+@pytest.mark.usefixtures("webhooks", "received")
+@pytest.mark.parametrize("alias", ["missing", "fake"])
+def test_tracking_webhook_view_404_for_unknown_alias_or_backend_without_webhooks(
+    alias: str,
+) -> None:
+    from django.test import Client
+
+    url = f"/hooks/tracking/{alias}/"
+    assert Client().head(url).status_code == 404
+    assert _post(url, _webhook_body(), f"Bearer {WEBHOOK_SECRET}").status_code == 404
+
+
+@pytest.mark.usefixtures("webhooks")
+def test_tracking_webhook_view_does_not_acknowledge_without_receiver(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    url = "/hooks/tracking/ship24/"
+    assert _post(url, _webhook_body()).status_code == 401  # authentication still comes first
+    with caplog.at_level("ERROR", logger="anyshipping.contrib.django"):
+        assert _post(url, _webhook_body(), f"Bearer {WEBHOOK_SECRET}").status_code == 503
+    assert "no receiver is connected" in caplog.text
+    assert WEBHOOK_SECRET not in caplog.text
+
+
+@pytest.mark.usefixtures("webhooks")
+def test_tracking_webhook_view_lets_receiver_errors_propagate() -> None:
+    from anyshipping.contrib.django.signals import tracking_update
+
+    def failing(**kwargs: Any) -> None:
+        raise RuntimeError("storage down")
+
+    tracking_update.connect(failing)
+    try:
+        # The provider gets a 500 and delivers the message again later.
+        with pytest.raises(RuntimeError, match="storage down"):
+            _post("/hooks/tracking/ship24/", _webhook_body(), f"Bearer {WEBHOOK_SECRET}")
+    finally:
+        tracking_update.disconnect(failing)
+
+
+@pytest.mark.usefixtures("webhooks", "received")
+def test_tracking_webhook_view_fails_closed_without_webhook_secret() -> None:
+    tracking = {"ship24": {**SHIP24_TRACKING["ship24"], "OPTIONS": {"api_key": "k"}}}
+    with override_settings(TRACKING_BACKENDS=tracking), pytest.raises(ConfigurationError) as exc:
+        _post("/hooks/tracking/ship24/", _webhook_body(), "Bearer anything")
+    assert exc.value.code == "webhook_secret_missing"
+
+
+@pytest.mark.usefixtures("webhooks", "received")
+def test_tracking_webhook_view_does_not_hide_invalid_settings_behind_404() -> None:
+    from django.test import Client
+
+    with (
+        override_settings(TRACKING_BACKENDS={"broken": {"DSN": 1}}),
+        pytest.raises(ConfigurationError) as exc,
+    ):
+        Client().head("/hooks/tracking/broken/")
+    assert exc.value.code == "django_settings"
