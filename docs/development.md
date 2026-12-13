@@ -41,5 +41,4 @@ uv run sphinx-build -W --keep-going -b html docs docs/_build/html
 ```
 
 The README quickstart is included in [Quickstart](quickstart.md) and executed by
-`tests/unit/test_readme.py`. The webhook view in [Tracking webhooks](webhooks.md) is executed by
-`tests/unit/test_django.py`.
+`tests/unit/test_readme.py`.

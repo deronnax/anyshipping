@@ -11,6 +11,22 @@ See :doc:`/django` for settings and usage.
 .. automodule:: anyshipping.contrib.django.checks
    :members:
 
+Webhooks
+--------
+
+See :doc:`/webhooks` for setup.
+
+.. automodule:: anyshipping.contrib.django.urls
+
+.. automodule:: anyshipping.contrib.django.views
+   :members:
+
+.. automodule:: anyshipping.contrib.django.signals
+   :members:
+
+Tasks
+-----
+
 .. automodule:: anyshipping.contrib.django.tasks
 
 .. py:currentmodule:: anyshipping.contrib.django.tasks

@@ -42,6 +42,10 @@ The project is pre-alpha: public APIs may change between releases.
 
 ### Added
 
+- Django: a ready-made view for inbound tracking webhooks. Include `anyshipping.contrib.django.urls` and
+  connect a receiver to `anyshipping.contrib.django.signals.tracking_update`, sent once per update after
+  the request is authenticated. Updates that arrive while no receiver is connected are not acknowledged
+  (503), so the provider sends them again instead of them being lost.
 - Documentation site, built with Sphinx and published on Read the Docs: user guide, provider notes, design
   records and an API reference generated from the docstrings. CI builds it with warnings as errors.
 
