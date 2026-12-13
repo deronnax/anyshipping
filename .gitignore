@@ -14,3 +14,4 @@ reports/
 .hypothesis/
 .env
 .env.*
+docs/_build/

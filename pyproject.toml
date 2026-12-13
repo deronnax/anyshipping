@@ -32,7 +32,7 @@ dependencies = ["pydantic>=2.9,<3"]
 
 [project.urls]
 Homepage = "https://github.com/deronnax/django-anyshipping"
-Documentation = "https://github.com/deronnax/django-anyshipping/tree/main/docs"
+Documentation = "https://django-anyshipping.readthedocs.io/"
 Repository = "https://github.com/deronnax/django-anyshipping"
 Issues = "https://github.com/deronnax/django-anyshipping/issues"
 Changelog = "https://github.com/deronnax/django-anyshipping/blob/main/CHANGELOG.md"
@@ -72,6 +72,13 @@ lint = [
     "twine>=6",
 ]
 dev = [{ include-group = "test" }, { include-group = "lint" }]
+docs = [
+    "autodoc-pydantic>=2.2",
+    "furo>=2025.9.25",
+    "myst-parser>=4",
+    "sphinx>=8.2",
+    "sphinx-copybutton>=0.5.2",
+]
 
 [tool.uv]
 default-groups = ["dev"]
