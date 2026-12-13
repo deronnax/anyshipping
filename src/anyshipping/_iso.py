@@ -1,7 +1,7 @@
 """Static ISO code tables (no third-party dependency).
 
 ISO 3166-1 alpha-2: the 249 officially assigned codes. User-assigned codes such as ``XK`` are not
-accepted; see the README "Known limitations" section.
+accepted; see "Known limitations" in docs/limitations.md.
 
 ISO 4217: active alphabetic codes (excluding precious metals, testing and fund-only "X" codes other
 than the regional currencies XAF, XCD, XCG, XOF and XPF), plus a small set of recently withdrawn

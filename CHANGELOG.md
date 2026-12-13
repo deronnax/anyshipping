@@ -37,6 +37,13 @@ The project is pre-alpha: public APIs may change between releases.
   intent; a key longer than the documented 100 characters raises `InvalidRequest` before any request.
 - README: new "Idempotency is the host's job" section. Providers do not deduplicate purchases, so the host
   must reserve each intent durably and atomically before the paid call.
+- The README is now a short overview (install, quickstart, supported operations) that links to the
+  documentation site. Its other sections moved there.
+
+### Added
+
+- Documentation site, built with Sphinx and published on Read the Docs: user guide, provider notes, design
+  records and an API reference generated from the docstrings. CI builds it with warnings as errors.
 
 ## 0.1.0a2 (2026-12-12)
 
