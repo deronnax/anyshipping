@@ -519,8 +519,9 @@ class ShippoBackend(HttpShippingBackend):
             )
 
         # Shippo documents no idempotency mechanism: two calls can buy two labels, so the host
-        # must reserve the intent (see README). The key goes into the transaction ``metadata``
-        # (documented as up to 100 characters) so a label can be traced back to its intent.
+        # must reserve the intent (see docs/idempotency.md). The key goes into the transaction
+        # ``metadata`` (documented as up to 100 characters) so a label can be traced back to its
+        # intent.
         if len(idempotency_key) > _METADATA_MAX:
             raise InvalidRequest(
                 f"Shippo keeps at most {_METADATA_MAX} characters of transaction metadata: use a "
