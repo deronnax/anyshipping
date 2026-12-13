@@ -161,8 +161,8 @@ def test_tasks_module_requires_django_6() -> None:  # pragma: no cover - Django 
         import anyshipping.contrib.django.tasks  # noqa: F401
 
 
-def test_readme_webhook_view_with_django_request_headers() -> None:
-    """The README's Ship24 view, run as documented (decorators included)."""
+def test_documented_webhook_view_with_django_request_headers() -> None:
+    """The documented Ship24 view (docs/webhooks.md), run as written (decorators included)."""
     require_optional("httpx")
     import json
     import re
@@ -175,10 +175,10 @@ def test_readme_webhook_view_with_django_request_headers() -> None:
 
     secret = "ship24-synthetic-webhook-secret"
     stored: list[object] = []
-    readme = (Path(__file__).parents[2] / "README.md").read_text(encoding="utf-8")
+    page = (Path(__file__).parents[2] / "docs" / "webhooks.md").read_text(encoding="utf-8")
     (snippet,) = (
         block
-        for block in re.findall(r"```python\n(.*?)```", readme, re.DOTALL)
+        for block in re.findall(r"```python\n(.*?)```", page, re.DOTALL)
         if "def ship24_webhook" in block
     )
     namespace: dict[str, Any] = {"store_tracking_update": stored.append}
